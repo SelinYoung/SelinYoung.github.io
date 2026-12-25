@@ -1,0 +1,14 @@
+{
+    "app": [
+        {
+            "name": "SelinPlayer-v1.0.102",
+            "vers": "1.0.102",
+            "file":"SelinPlayer-v1.0.102.apk"
+        },
+        {
+            "name": "SelinPlayer-v2.0.85",
+            "vers": "2.0.85",
+            "file":"SelinPlayer-v2.0.85.apk"
+        }
+    ]
+}
