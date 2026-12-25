@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Pages 部署演示</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --card: #ffffff;
+      --text: #1f2329;
+      --muted: #646a73;
+      --border: #e5e6eb;
+      --accent: #2563eb;
+      --accent-soft: #eff4ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 48px 20px 72px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    h1 { font-size: 30px; margin: 16px 0 8px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); margin: 0 0 36px; font-size: 15px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 14px;
+    }
+    .step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .num {
+      flex: 0 0 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    h2 { font-size: 16px; margin: 2px 0 6px; }
+    p { margin: 0; font-size: 14px; color: var(--muted); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 13px;
+      background: #f2f3f5;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+    footer { margin-top: 36px; font-size: 13px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="badge">静态部署 · 演示页</span>
+    <h1>这个页面跑在 GitHub Pages 上</h1>
+    <p class="lead">没有任何后端，服务器只负责把 index.html 原样发给浏览器。下面就是这个仓库的部署流程。</p>
+
+    <section class="card"><div class="step">
+      <div class="num">1</div>
+      <div><h2>准备静态文件</h2><p>项目根目录放 <code>index.html</code>，样式、脚本、图片都放同目录或子目录，用相对路径引用。</p></div>
+    </div></section>
+
+    <section class="card"><div class="step">
+      <div class="num">2</div>
+      <div><h2>推送到 GitHub 仓库</h2><p>把整个目录 <code>git push</code> 到仓库的 <code>main</code> 分支，<code>.nojekyll</code> 用来跳过 Jekyll 处理。</p></div>
+    </div></section>
+
+    <section class="card"><div class="step">
+      <div class="num">3</div>
+      <div><h2>开启 Pages</h2><p>仓库 Settings → Pages → Build and deployment 选择 <code>Deploy from a branch</code>，分支选 <code>main</code>、目录选 <code>/ (root)</code>，保存。</p></div>
+    </div></section>
+
+    <section class="card"><div class="step">
+      <div class="num">4</div>
+      <div><h2>访问与更新</h2><p>地址格式为 <code>https://用户名.github.io/仓库名/</code>。之后每次 <code>git push</code>，约 1–2 分钟自动更新线上内容。</p></div>
+    </div></section>
+
+    <footer>改这个页面 → commit → push → 刷新线上地址，就是完整的静态网站部署闭环。</footer>
+  </main>
+</body>
+</html>
