@@ -1,103 +1,496 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GitHub Pages 部署演示</title>
-  <style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selin's Home</title>
+<link rel="icon" href="ico/favicon.ico">
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --text: #1f2430;
+    --muted: #8b93a7;
+    --accent: #4f7cff;
+    --border: #EFBEB9;
+  }
+
+  @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #f7f8fa;
-      --card: #ffffff;
-      --text: #1f2329;
-      --muted: #646a73;
-      --border: #e5e6eb;
-      --accent: #2563eb;
-      --accent-soft: #eff4ff;
+      --bg: #14171f;
+      --card: #1c2029;
+      --text: #e8ebf2;
+      --muted: #8b93a7;
+      --border: #566074;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 48px 20px 72px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.7;
-    }
-    .wrap { max-width: 760px; margin: 0 auto; }
-    .badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 13px;
-      font-weight: 500;
-    }
-    h1 { font-size: 30px; margin: 16px 0 8px; letter-spacing: -0.02em; }
-    .lead { color: var(--muted); margin: 0 0 36px; font-size: 15px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px 24px;
-      margin-bottom: 14px;
-    }
-    .step {
-      display: flex;
-      gap: 16px;
-      align-items: flex-start;
-    }
-    .num {
-      flex: 0 0 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    h2 { font-size: 16px; margin: 2px 0 6px; }
-    p { margin: 0; font-size: 14px; color: var(--muted); }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 13px;
-      background: #f2f3f5;
-      padding: 2px 6px;
-      border-radius: 4px;
-      color: var(--text);
-    }
-    footer { margin-top: 36px; font-size: 13px; color: var(--muted); text-align: center; }
-  </style>
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 48px 24px;
+  }
+
+  header {
+    max-width: 1080px;          /* 与 main 同宽，保证左右边缘对齐 */
+    margin: 0 auto 32px;
+  }
+
+  .logo {
+    display: block;
+    width: 100%;                /* 铺满内容区宽度，等比缩放 */
+    height: auto;
+    margin: 0 0 28px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 20px;
+    letter-spacing: .5px;
+  }
+
+  .search {
+    width: 100%;
+    max-width: 420px;
+    padding: 12px 16px;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .search:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79, 124, 255, .15);
+  }
+
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    display: block;
+    padding: 20px;
+    text-decoration: none;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    transition: transform .18s, box-shadow .18s, border-color .18s;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .1);
+  }
+
+  .card .name {
+    display: block;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .card .desc {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    padding: 60px 0;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .footer__rules {
+    max-width: 100%;
+    min-width: 0;              /* 防止 flex/grid 中被撑破 */
+    line-height: 1.5;
+    text-align: center;
+    overflow-wrap: break-word; /* 长名换行 */
+    white-space: pre-wrap;     /* 保留空格和换行，同时允许自动换行 */
+    margin: 0;
+  }
+
+  .tiny-font {
+    font-size: 0.75rem;        /* 建议结合实际可读性，不要过小 */
+    color: var(--text, #595959);
+  }
+</style>
 </head>
 <body>
-  <main class="wrap">
-    <span class="badge">静态部署 · 演示页</span>
-    <h1>这个页面跑在 GitHub Pages 上</h1>
-    <p class="lead">没有任何后端，服务器只负责把 index.html 原样发给浏览器。下面就是这个仓库的部署流程。</p>
 
-    <section class="card"><div class="step">
-      <div class="num">1</div>
-      <div><h2>准备静态文件</h2><p>项目根目录放 <code>index.html</code>，样式、脚本、图片都放同目录或子目录，用相对路径引用。</p></div>
-    </div></section>
+<header>
+  <img class="logo" src="./logo/logo.png" alt="Selin的个人主页">
+  <h1>欣菻虫洞 · 网址导航</h1>
+  <input id="search" class="search" type="search" placeholder="🔎搜索" autocomplete="off">
+</header>
 
-    <section class="card"><div class="step">
-      <div class="num">2</div>
-      <div><h2>推送到 GitHub 仓库</h2><p>把整个目录 <code>git push</code> 到仓库的 <code>main</code> 分支，<code>.nojekyll</code> 用来跳过 Jekyll 处理。</p></div>
-    </div></section>
+<main id="grid">
 
-    <section class="card"><div class="step">
-      <div class="num">3</div>
-      <div><h2>开启 Pages</h2><p>仓库 Settings → Pages → Build and deployment 选择 <code>Deploy from a branch</code>，分支选 <code>main</code>、目录选 <code>/ (root)</code>，保存。</p></div>
-    </div></section>
+  <!-- ===== 从这里开始，复制一个 <a> 块就是一个新条目 ===== -->
 
-    <section class="card"><div class="step">
-      <div class="num">4</div>
-      <div><h2>访问与更新</h2><p>地址格式为 <code>https://用户名.github.io/仓库名/</code>。之后每次 <code>git push</code>，约 1–2 分钟自动更新线上内容。</p></div>
-    </div></section>
+  <a class="card" href="./intro/" target="_blank" rel="noopener">
+    <span class="name">使用必读📖</span>
+    <span class="desc">本站点简介与使用说明</span>
+  </a>
 
-    <footer>改这个页面 → commit → push → 刷新线上地址，就是完整的静态网站部署闭环。</footer>
-  </main>
+  <a class="card" href="./app/" target="_blank" rel="noopener">
+    <span class="name">Selin软件站📡</span>
+    <span class="desc">一些安卓小工具</span>
+  </a>
+
+  <a class="card" href="https://jgyjynas.cn5.quickconnect.cn/#/signin" target="_blank" rel="noopener">
+    <span class="name">YuanNAS文件站🗂️</span>
+    <span class="desc">Synology NAS · 文件服务器（外网）</span>
+  </a>
+
+  <a class="card" href="./clock/" target="_blank" rel="noopener">
+    <span class="name">时钟🕑</span>
+    <span class="desc">大屏时钟网页</span>
+  </a>
+
+  <a class="card" href="./calendar/" target="_blank" rel="noopener">
+    <span class="name">日历📅</span>
+    <span class="desc">大屏日历网页</span>
+  </a>
+
+  <a class="card" href="./player/" target="_blank" rel="noopener">
+    <span class="name">音乐播放器🎶</span>
+    <span class="desc">在线免费播放器</span>
+  </a>
+
+  <a class="card" href="./compass/" target="_blank" rel="noopener">
+    <span class="name">指南针🧭</span>
+    <span class="desc">基于设备时间/GPS/磁场/加速度</span>
+  </a>
+
+  <a class="card" href="./gyro/" target="_blank" rel="noopener">
+    <span class="name">陀螺仪🖲️</span>
+    <span class="desc">基于设备陀螺仪</span>
+  </a>
+
+  <a class="card" href="./sound/" target="_blank" rel="noopener">
+    <span class="name">分贝仪🎧</span>
+    <span class="desc">基于设备麦克风的分贝仪</span>
+  </a>
+
+  <a class="card" href="./piano/" target="_blank" rel="noopener">
+    <span class="name">电子琴🎹</span>
+    <span class="desc">电子合成器网页</span>
+  </a>
+
+  <a class="card" href="./led/" target="_blank" rel="noopener">
+    <span class="name">广告屏📟</span>
+    <span class="desc">模拟广告灯牌</span>
+  </a>
+
+  <a class="card" href="./hanoi/" target="_blank" rel="noopener">
+    <span class="name">汉诺塔🎄</span>
+    <span class="desc">网页小游戏·贪吃蛇</span>
+  </a>
+
+  <a class="card" href="./match/" target="_blank" rel="noopener">
+    <span class="name">消消乐✨</span>
+    <span class="desc">网页小游戏·贪吃蛇</span>
+  </a>
+
+  <a class="card" href="./snake/" target="_blank" rel="noopener">
+    <span class="name">贪吃蛇🐍</span>
+    <span class="desc">网页小游戏·贪吃蛇</span>
+  </a>
+
+  <a class="card" href="./number/" target="_blank" rel="noopener">
+    <span class="name">2048🧮</span>
+    <span class="desc">网页小游戏·2048</span>
+  </a>
+
+  <a class="card" href="./tetris/" target="_blank" rel="noopener">
+    <span class="name">俄罗斯方块♦️</span>
+    <span class="desc">网页小游戏·俄罗斯方块</span>
+  </a>
+
+  <a class="card" href="./ball/" target="_blank" rel="noopener">
+    <span class="name">重力迷宫球🎱</span>
+    <span class="desc">网页小游戏·俄罗斯方块</span>
+  </a>
+
+  <a class="card" href="./timer/" target="_blank" rel="noopener">
+    <span class="name">大屏计时器⏱️</span>
+    <span class="desc">计时器小工具</span>
+  </a>
+
+  <a class="card" href="./ppcm/" target="_blank" rel="noopener">
+    <span class="name">局域网麦克风（原始流）🎤</span>
+    <span class="desc">基于RTCDataChannel的音频传输</span>
+  </a>
+
+  <a class="card" href="./popus/" target="_blank" rel="noopener">
+    <span class="name">局域网麦克风（压缩流）🎙️</span>
+    <span class="desc">基于WebRTC+opus的音频传输</span>
+  </a>
+
+  <a class="card" href="./popusb/" target="_blank" rel="noopener">
+    <span class="name">局域网双向音频通话☎️</span>
+    <span class="desc">基于WebRTC+opus的双向音频传输</span>
+  </a>
+
+  <a class="card" href="./pvid/" target="_blank" rel="noopener">
+    <span class="name">局域网实时视频监控🖥️</span>
+    <span class="desc">基于WebRTC+VP8的视频传输</span>
+  </a>
+
+  <a class="card" href="./pvids/" target="_blank" rel="noopener">
+    <span class="name">局域网实时音视频监控📺</span>
+    <span class="desc">基于WebRTC+VP8的视频传输</span>
+  </a>
+
+  <a class="card" href="./seepic/" target="_blank" rel="noopener">
+    <span class="name">图片展示🎞️</span>
+    <span class="desc">横向滑动可查看其他图片</span>
+  </a>
+
+  <a class="card" href="https://test.ustc.edu.cn/" target="_blank" rel="noopener">
+    <span class="name">网速测试📶-中科大</span>
+    <span class="desc">中国科学技术大学测速网站</span>
+  </a>
+
+  <a class="card" href="https://test.nju.edu.cn/" target="_blank" rel="noopener">
+    <span class="name">网速测试📶-南大</span>
+    <span class="desc">南京大学测速站</span>
+  </a>
+
+  <a class="card" href="https://www1.szu.edu.cn/nc/speedtest/" target="_blank" rel="noopener">
+    <span class="name">网速测试📶-深大</span>
+    <span class="desc">深圳大学校园网络网速测试</span>
+  </a>
+
+  <a class="card" href="http://speed.nuaa.edu.cn/" target="_blank" rel="noopener">
+    <span class="name">网速测试📶-南航</span>
+    <span class="desc">南京航空航天大学5G测速网站</span>
+  </a>
+
+  <a class="card" href="./thm/" target="_blank" rel="noopener">
+    <span class="name">温湿度计🌡️</span>
+    <span class="desc">模拟温湿度计</span>
+  </a>
+
+  <a class="card" href="./list/" target="_blank" rel="noopener">
+    <span class="name">潮剧曲目单📜</span>
+    <span class="desc">支持按潮剧曲名或索引号搜索</span>
+  </a>
+
+  <a class="card" href="https://www.mogher.com/" target="_blank" rel="noopener">
+    <span class="name">潮州音字典</span>
+    <span class="desc">潮州母语首页·潮语在线·学习潮州话</span>
+  </a>
+
+  <a class="card" href="https://pujdict.sourceforge.io/" target="_blank" rel="noopener">
+    <span class="name">潮汕方言白话字辞典</span>
+    <span class="desc">开源轻量级潮汕辞典，兼容各地语音</span>
+  </a>
+
+  <a class="card" href="https://cn.piliapp.com/random/blocks/" target="_blank" rel="noopener">
+    <span class="name">掷筊</span>
+    <span class="desc">在线问老爷·掷筊问事</span>
+  </a>
+
+  <a class="card" href="https://auratab.xyz/" target="_blank" rel="noopener">
+    <span class="name">AuraTab</span>
+    <span class="desc">简洁美观的搜索引擎新标签页</span>
+  </a>
+
+  <a class="card" href="https://chat.deepseek.com/" target="_blank" rel="noopener">
+    <span class="name">DeepSeek</span>
+    <span class="desc">探索未至之境</span>
+  </a>
+
+  <a class="card" href="https://www.drawio.com/" target="_blank" rel="noopener">
+    <span class="name">Draw.IO</span>
+    <span class="desc">在线绘图工具</span>
+  </a>
+
+  <a class="card" href="https://convert.io/cn/image-converter" target="_blank" rel="noopener">
+    <span class="name">Convert.IO</span>
+    <span class="desc">在线图像转换器</span>
+  </a>
+
+  <a class="card" href="https://www.diffchecker.com/zh-Hans/" target="_blank" rel="noopener">
+    <span class="name">Diffchecker</span>
+    <span class="desc">在线或离线比较文本并查找差异</span>
+  </a>
+
+  <a class="card" href="https://smallpdf.com/" target="_blank" rel="noopener">
+    <span class="name">Smallpdf</span>
+    <span class="desc">在线PDF - A Free Solution to PDF Problems</span>
+  </a>
+
+  <a class="card" href="https://cli.im/" target="_blank" rel="noopener">
+    <span class="name">草料二维码</span>
+    <span class="desc">在线QR码生成器</span>
+  </a>
+
+  <a class="card" href="https://www.zhetao.com/fontarray.html" target="_blank" rel="noopener">
+    <span class="name">哲涛点阵</span>
+    <span class="desc">在线字模提取工具 文字取模 图片点阵生成</span>
+  </a>
+
+  <a class="card" href="https://cn.piliapp.com/" target="_blank" rel="noopener">
+    <span class="name">工具邦</span>
+    <span class="desc">各类生活工具和游戏</span>
+  </a>
+
+  <a class="card" href="https://tools.athbe.cn/" target="_blank" rel="noopener">
+    <span class="name">绁堢シ的工具集</span>
+    <span class="desc">各类程序员友好工具</span>
+  </a>
+
+  <a class="card" href="https://www.tskau.com/" target="_blank" rel="noopener">
+    <span class="name">找工具啦</span>
+    <span class="desc">在线工具箱</span>
+  </a>
+
+  <a class="card" href="https://doc.embedfire.com/motor/motor_tutorial/zh/latest/index.html" target="_blank" rel="noopener">
+    <span class="name">野火电机应用开发实战指南</span>
+    <span class="desc">在线学习电机控制算法</span>
+  </a>
+
+  <!--
+  <a class="card" href="https://mirrors.tuna.tsinghua.edu.cn/" target="_blank" rel="noopener">
+  -->
+  <a class="card" href="https://mirrors4.tuna.tsinghua.edu.cn/" target="_blank" rel="noopener">
+    <span class="name">清华大学开源软件镜像站</span>
+    <span class="desc">Tsinghua Open Source Mirror</span>
+  </a>
+
+  <!--
+  <a class="card" href="https://mirror.lzu.edu.cn/" target="_blank" rel="noopener">
+  -->
+  <a class="card" href="https://mirror4.lzu.edu.cn/" target="_blank" rel="noopener">
+    <span class="name">兰州大学开源社区镜像站</span>
+    <span class="desc">Lanzhou University Open Source Mirror</span>
+  </a>
+
+  <a class="card" href="http://mirrors.nju.edu.cn/" target="_blank" rel="noopener">
+    <span class="name">南京大学开源软件镜像站</span>
+    <span class="desc">NJN Mirror</span>
+  </a>
+
+  <a class="card" href="https://zhutix.com/" target="_blank" rel="noopener">
+    <span class="name">致美化</span>
+    <span class="desc">视觉美化研究平台</span>
+  </a>
+
+  <a class="card" href="https://jtzl.jtj.gz.gov.cn/" target="_blank" rel="noopener">
+    <span class="name">广州市中小客车指标系统</span>
+    <span class="desc">广州车牌摇号</span>
+  </a>
+
+  <a class="card" href="https://openstd.samr.gov.cn/bzgk/gb/index" target="_blank" rel="noopener">
+    <span class="name">国家标准全文公开</span>
+    <span class="desc">国家标准全文公开</span>
+  </a>
+
+  <a class="card" href="https://www.patent9.com/" target="_blank" rel="noopener">
+    <span class="name">Patent9专利在线</span>
+    <span class="desc">专利检索服务</span>
+  </a>
+
+  <a class="card" href="https://www.drugfuture.com/cnpat/cn_patent.asp" target="_blank" rel="noopener">
+    <span class="name">中国专利下载</span>
+    <span class="desc">中国专利全文打包下载</span>
+  </a>
+
+  <a class="card" href="https://www.drugfuture.com/uspat/us_patent.asp" target="_blank" rel="noopener">
+    <span class="name">美国专利下载</span>
+    <span class="desc">美国专利全文打包下载</span>
+  </a>
+
+  <a class="card" href="https://www.drugfuture.com/eppat/patent.asp" target="_blank" rel="noopener">
+    <span class="name">欧洲专利下载</span>
+    <span class="desc">欧洲专利全文打包下载</span>
+  </a>
+
+  <a class="card" href="https://gzrsj.rsj.gz.gov.cn/vsgzhr/login_home.aspx" target="_blank" rel="noopener">
+    <span class="name">智慧人才家园</span>
+    <span class="desc">职称申报管理系统</span>
+  </a>
+
+  <a class="card" href="https://gzrsj.rsj.gz.gov.cn/vsgzhr/login_zj2.aspx" target="_blank" rel="noopener">
+    <span class="name">职称业务申报与管理系统</span>
+    <span class="desc">广州市人事电子政务系统</span>
+  </a>
+
+  <a class="card" href="https://rsj.gz.gov.cn/ywzt/rcgz/gzzc/" target="_blank" rel="noopener">
+    <span class="name">广州职称</span>
+    <span class="desc">广州市人力资源和社会保障局网站</span>
+  </a>
+
+  <a class="card" href="https://jd.gzcots.com/league.php/news/content.html?cid=1&aid=3362" target="_blank" rel="noopener">
+    <span class="name">广州机电行业协会</span>
+    <span class="desc">机电职称咨讯信息·初级职称认定结果</span>
+  </a>
+
+  <!-- ===== 复制到这里结束 ===== -->
+
+</main>
+
+<footer class="footer">
+  <div class="tiny-font footer__rules">
+    <p>--------      ©  SELIN's HOME      --------</p>
+  </div>
+</footer>
+
+<script>
+  const search = document.getElementById('search');
+  const grid = document.getElementById('grid');
+  const cards = Array.from(grid.querySelectorAll('.card'));
+
+  search.addEventListener('input', () => {
+    const kw = search.value.trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach(card => {
+      const text = card.textContent.toLowerCase() + ' ' + card.getAttribute('href').toLowerCase();
+      const show = text.includes(kw);
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+
+    // 无结果提示
+    let empty = grid.querySelector('.empty');
+    if (visible === 0) {
+      if (!empty) {
+        empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = '没有匹配的条目';
+        grid.appendChild(empty);
+      }
+    } else if (empty) {
+      empty.remove();
+    }
+  });
+</script>
+
 </body>
 </html>

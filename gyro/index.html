@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d14">
+<title>三轴陀螺仪 · 实时监视</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body { min-height: 100%; }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 8%, #1a2233 0%, #0b0f18 55%, #05070b 100%);
+    color: #e8eef7;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .stage {
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .title {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .26em;
+    color: #8fa0b8;
+    text-align: center;
+    padding-left: .26em;
+  }
+
+  /* ---- 数值卡片 ---- */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 390px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .card {
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px;
+    padding: 9px 10px;
+    min-width: 0;
+  }
+
+  .card .head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: #8fa0b8;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .card .val {
+    margin-top: 4px;
+    font-size: clamp(15px, 4.2vmin, 20px);
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+    color: #eef4fc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card .val .u {
+    font-size: 10px;
+    color: #6f8199;
+    margin-left: 2px;
+    font-weight: 300;
+  }
+
+  /* ---- 面板 ---- */
+  .panel {
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 14px;
+    padding: 10px 12px 8px;
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    letter-spacing: .14em;
+    color: #8fa0b8;
+    margin-bottom: 6px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 8px;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: #8fa0b8;
+  }
+
+  .legend i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    margin-right: 3px;
+    vertical-align: -0.5px;
+  }
+
+  #wave {
+    display: block;
+    width: 100%;
+    height: 118px;
+  }
+
+  #cube {
+    display: block;
+    width: 100%;
+    height: 182px;
+  }
+
+  /* ---- 按钮 ---- */
+  .mini-btn {
+    border: 1px solid rgba(255,255,255,.15);
+    background: rgba(255,255,255,.05);
+    color: #cfdae8;
+    font-size: 10px;
+    letter-spacing: .08em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .mini-btn:active { background: rgba(255,255,255,.13); }
+
+  .btn {
+    padding: 12px 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
+    color: #e8eef7;
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: .12em;
+    cursor: pointer;
+    align-self: center;
+    transition: transform .15s;
+  }
+
+  .btn:active { transform: scale(.96); }
+  .btn:disabled { opacity: .45; }
+  .btn.hidden { display: none; }
+
+  /* ---- 手动模拟 ---- */
+  .manual-panel {
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 14px;
+    padding: 10px 12px 12px;
+  }
+
+  .manual-panel.hidden { display: none; }
+
+  .manual-head {
+    font-size: 10px;
+    letter-spacing: .14em;
+    color: #8fa0b8;
+    margin-bottom: 8px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 7px;
+  }
+
+  .sl {
+    width: 14px;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .sl.x { color: #ff4d5e; }
+  .sl.y { color: #3ddc97; }
+  .sl.z { color: #4d9fff; }
+
+  .sv {
+    width: 42px;
+    text-align: right;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: #9fb0c8;
+    flex-shrink: 0;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,.12);
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #dfe7f2;
+    box-shadow: 0 2px 6px rgba(0,0,0,.6);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: none;
+    border-radius: 50%;
+    background: #dfe7f2;
+    cursor: pointer;
+  }
+
+  .hint {
+    font-size: 11.5px;
+    color: rgba(143,160,184,.85);
+    text-align: center;
+    line-height: 1.6;
+    letter-spacing: .03em;
+  }
+</style>
+</head>
+<body>
+
+<main class="stage">
+
+  <h1 class="title">三轴陀螺仪</h1>
+
+  <div class="cards">
+    <div class="card">
+      <div class="head"><span class="dot" style="background:#ff4d5e"></span>X 轴</div>
+      <div class="val"><span id="vx">0.0</span><span class="u">°/s</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><span class="dot" style="background:#3ddc97"></span>Y 轴</div>
+      <div class="val"><span id="vy">0.0</span><span class="u">°/s</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><span class="dot" style="background:#4d9fff"></span>Z 轴</div>
+      <div class="val"><span id="vz">0.0</span><span class="u">°/s</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><span class="dot" style="background:#ffd166"></span>合成</div>
+      <div class="val"><span id="vmag">0.0</span><span class="u">°/s</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span>角速度波形</span>
+      <span class="legend">
+        <span><i style="background:#ff4d5e"></i>X</span>
+        <span><i style="background:#3ddc97"></i>Y</span>
+        <span><i style="background:#4d9fff"></i>Z</span>
+      </span>
+    </div>
+    <canvas id="wave"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span>姿态（积分推算）</span>
+      <button class="mini-btn" id="resetBtn">重置</button>
+    </div>
+    <canvas id="cube"></canvas>
+  </div>
+
+  <button class="btn hidden" id="enableBtn">启用陀螺仪</button>
+
+  <div class="manual-panel hidden" id="manualPanel">
+    <div class="manual-head">手动模拟（°/s）</div>
+    <div class="slider-row">
+      <span class="sl x">X</span>
+      <input type="range" id="slX" min="-500" max="500" value="0" step="1">
+      <span class="sv" id="svX">0</span>
+    </div>
+    <div class="slider-row">
+      <span class="sl y">Y</span>
+      <input type="range" id="slY" min="-500" max="500" value="0" step="1">
+      <span class="sv" id="svY">0</span>
+    </div>
+    <div class="slider-row">
+      <span class="sl z">Z</span>
+      <input type="range" id="slZ" min="-500" max="500" value="0" step="1">
+      <span class="sv" id="svZ">0</span>
+    </div>
+  </div>
+
+  <p class="hint" id="hint">正在检测…</p>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= DOM ================= */
+  const $ = function (id) { return document.getElementById(id); };
+
+  const vxEl = $('vx'), vyEl = $('vy'), vzEl = $('vz'), vmagEl = $('vmag');
+  const waveCv = $('wave');
+  const cubeCv = $('cube');
+  const resetBtn = $('resetBtn');
+  const enableBtn = $('enableBtn');
+  const manualPanel = $('manualPanel');
+  const hintEl = $('hint');
+  const slX = $('slX'), slY = $('slY'), slZ = $('slZ');
+  const svX = $('svX'), svY = $('svY'), svZ = $('svZ');
+
+  /* ================= 常量 ================= */
+  const COLORS = { x: '#ff4d5e', y: '#3ddc97', z: '#4d9fff' };
+  const MAX_POINTS = 200;
+
+  /* ================= 状态 ================= */
+  const state = {
+    x: 0, y: 0, z: 0,        // 当前角速度，deg/s
+    source: 'none',           // none | sensor | manual
+    lastSensorTime: 0,
+    sensorSeen: false
+  };
+
+  /* ================= 波形历史 ================= */
+  const hist = { x: [], y: [], z: [] };
+
+  function pushHistory(x, y, z) {
+    hist.x.push(x); hist.y.push(y); hist.z.push(z);
+    if (hist.x.length > MAX_POINTS) {
+      hist.x.shift(); hist.y.shift(); hist.z.shift();
+    }
+  }
+
+  /* ================= 姿态矩阵 ================= */
+  let R = [1,0,0, 0,1,0, 0,0,1];
+
+  function transform(v) {
+    return [
+      R[0]*v[0] + R[1]*v[1] + R[2]*v[2],
+      R[3]*v[0] + R[4]*v[1] + R[5]*v[2],
+      R[6]*v[0] + R[7]*v[1] + R[8]*v[2]
+    ];
+  }
+
+  // 把角速度积分进姿态矩阵（罗德里格斯公式，局部坐标系增量右乘）
+  function integrateRotation(dx, dy, dz, dt) {
+    const wx = dx * Math.PI / 180 * dt;
+    const wy = dy * Math.PI / 180 * dt;
+    const wz = dz * Math.PI / 180 * dt;
+    const angle = Math.hypot(wx, wy, wz);
+    if (angle < 1e-9) return;
+
+    const ax = wx / angle, ay = wy / angle, az = wz / angle;
+    const s = Math.sin(angle), c = Math.cos(angle), t = 1 - c;
+
+    const m00 = t*ax*ax + c,      m01 = t*ax*ay - s*az,  m02 = t*ax*az + s*ay;
+    const m10 = t*ax*ay + s*az,   m11 = t*ay*ay + c,     m12 = t*ay*az - s*ax;
+    const m20 = t*ax*az - s*ay,   m21 = t*ay*az + s*ax,  m22 = t*az*az + c;
+
+    const r = R;
+    R = [
+      r[0]*m00 + r[1]*m10 + r[2]*m20,  r[0]*m01 + r[1]*m11 + r[2]*m21,  r[0]*m02 + r[1]*m12 + r[2]*m22,
+      r[3]*m00 + r[4]*m10 + r[5]*m20,  r[3]*m01 + r[4]*m11 + r[5]*m21,  r[3]*m02 + r[4]*m12 + r[5]*m22,
+      r[6]*m00 + r[7]*m10 + r[8]*m20,  r[6]*m01 + r[7]*m11 + r[8]*m21,  r[6]*m02 + r[7]*m12 + r[8]*m22
+    ];
+  }
+
+  /* ================= Canvas 初始化 ================= */
+  let waveCtx, waveW, waveH;
+  let cubeCtx, cubeW, cubeH;
+
+  function initCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    let r = waveCv.getBoundingClientRect();
+    waveW = Math.max(1, r.width);
+    waveH = Math.max(1, r.height);
+    waveCv.width = Math.round(waveW * dpr);
+    waveCv.height = Math.round(waveH * dpr);
+    waveCtx = waveCv.getContext('2d');
+    waveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    r = cubeCv.getBoundingClientRect();
+    cubeW = Math.max(1, r.width);
+    cubeH = Math.max(1, r.height);
+    cubeCv.width = Math.round(cubeW * dpr);
+    cubeCv.height = Math.round(cubeH * dpr);
+    cubeCtx = cubeCv.getContext('2d');
+    cubeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /* ================= 波形图 ================= */
+  let waveScale = 100;
+
+  function drawWave() {
+    const ctx = waveCtx;
+    if (!ctx || !waveW || !waveH) return;
+    const W = waveW, H = waveH;
+    ctx.clearRect(0, 0, W, H);
+
+    const mid = H / 2;
+    const n = hist.x.length;
+
+    // 动态纵轴范围
+    let maxAbs = 30;
+    for (let i = 0; i < n; i++) {
+      const a = Math.abs(hist.x[i]);
+      const b = Math.abs(hist.y[i]);
+      const c = Math.abs(hist.z[i]);
+      if (a > maxAbs) maxAbs = a;
+      if (b > maxAbs) maxAbs = b;
+      if (c > maxAbs) maxAbs = c;
+    }
+    const targetScale = Math.max(30, maxAbs * 1.25);
+    waveScale += (targetScale - waveScale) * 0.08;
+
+    // 网格
+    ctx.strokeStyle = 'rgba(255,255,255,.055)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (H / 4) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // 零线
+    ctx.strokeStyle = 'rgba(255,255,255,.18)';
+    ctx.beginPath();
+    ctx.moveTo(0, mid);
+    ctx.lineTo(W, mid);
+    ctx.stroke();
+
+    if (n < 2) return;
+
+    const pad = 5;
+    const halfH = mid - pad;
+    const stepX = W / (MAX_POINTS - 1);
+
+    function plot(arr, color) {
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const px = W - (n - 1 - i) * stepX;
+        let py = mid - (arr[i] / waveScale) * halfH;
+        py = Math.max(1, Math.min(H - 1, py));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    plot(hist.x, COLORS.x);
+    plot(hist.y, COLORS.y);
+    plot(hist.z, COLORS.z);
+
+    // 纵轴范围标注
+    ctx.fillStyle = 'rgba(143,160,184,.7)';
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('±' + Math.round(waveScale) + ' °/s', W - 5, 13);
+  }
+
+  /* ================= 3D 姿态 ================= */
+  const CUBE_V = [
+    [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+    [-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]
+  ];
+  const CUBE_F = [
+    [0,1,2,3],  // 后
+    [4,5,6,7],  // 前
+    [0,1,5,4],  // 下
+    [3,2,6,7],  // 上
+    [0,3,7,4],  // 左
+    [1,2,6,5]   // 右
+  ];
+
+  function drawCube() {
+    const ctx = cubeCtx;
+    if (!ctx || !cubeW || !cubeH) return;
+    const W = cubeW, H = cubeH;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+    const size = Math.min(W, H) * 0.26;
+    const camZ = 4.5;
+
+    function project(v) {
+      const p = transform(v);
+      const persp = camZ / (camZ - p[2]);
+      return {
+        x: cx + p[0] * size * persp,
+        y: cy - p[1] * size * persp,
+        z: p[2]
+      };
+    }
+
+    const origin = project([0, 0, 0]);
+
+    // 坐标轴
+    const axes = [
+      { v: [1.75, 0, 0], c: COLORS.x },
+      { v: [0, 1.75, 0], c: COLORS.y },
+      { v: [0, 0, 1.75], c: COLORS.z }
+    ];
+    axes.forEach(function (a) {
+      const p = project(a.v);
+      ctx.beginPath();
+      ctx.moveTo(origin.x, origin.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = a.c;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = a.c;
+      ctx.fill();
+    });
+
+    // 立方体
+    const proj = CUBE_V.map(project);
+    const faces = CUBE_F.map(function (f) {
+      const pts = f.map(function (i) { return proj[i]; });
+      const zAvg = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+      return { pts: pts, zAvg: zAvg };
+    });
+    faces.sort(function (a, b) { return a.zAvg - b.zAvg; });
+
+    faces.forEach(function (f) {
+      const pts = f.pts;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+
+      const depth = (f.zAvg + 1) / 2;   // 0..1，越大越靠近相机
+      const alpha = 0.05 + Math.max(0, Math.min(1, depth)) * 0.22;
+      ctx.fillStyle = 'rgba(110, 165, 255, ' + alpha.toFixed(3) + ')';
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(150, 195, 255, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // 原点
+    ctx.beginPath();
+    ctx.arc(origin.x, origin.y, 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.fill();
+
+    // 水平参考环
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 1.35, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.05)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  /* ================= 读数更新 ================= */
+  function fmt(v) {
+    if (!isFinite(v)) return '0.0';
+    if (Math.abs(v) < 0.05) return '0.0';
+    return v.toFixed(1);
+  }
+
+  function updateCards(x, y, z) {
+    vxEl.textContent = fmt(x);
+    vyEl.textContent = fmt(y);
+    vzEl.textContent = fmt(z);
+    vmagEl.textContent = fmt(Math.sqrt(x * x + y * y + z * z));
+  }
+
+  /* ================= 主循环 ================= */
+  let lastT = 0;
+  let uiAccum = 0;
+
+  function frame(now) {
+    if (!lastT) lastT = now;
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+
+    // 传感器超时检测
+    if (state.source === 'sensor' && now - state.lastSensorTime > 1500) {
+      state.source = 'none';
+      state.x = 0; state.y = 0; state.z = 0;
+      manualPanel.classList.remove('hidden');
+      hintEl.textContent = '传感器无数据，可手动模拟';
+    }
+
+    const rx = state.x, ry = state.y, rz = state.z;
+
+    pushHistory(rx, ry, rz);
+    integrateRotation(rx, ry, rz, dt);
+    drawWave();
+    drawCube();
+
+    uiAccum += dt;
+    if (uiAccum > 0.08) {
+      uiAccum = 0;
+      updateCards(rx, ry, rz);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= 传感器 ================= */
+  function onMotion(e) {
+    const r = e.rotationRate;
+    if (!r) return;
+
+    // W3C 映射：
+    //   rotationRate.beta  → 绕 X 轴
+    //   rotationRate.gamma → 绕 Y 轴
+    //   rotationRate.alpha → 绕 Z 轴
+    const rawX = r.beta;
+    const rawY = r.gamma;
+    const rawZ = r.alpha;
+
+    if (rawX == null && rawY == null && rawZ == null) return;
+
+    const x = typeof rawX === 'number' ? rawX : 0;
+    const y = typeof rawY === 'number' ? rawY : 0;
+    const z = typeof rawZ === 'number' ? rawZ : 0;
+
+    const now = performance.now();
+
+    if (state.source !== 'sensor') {
+      state.source = 'sensor';
+      if (!state.sensorSeen) {
+        state.sensorSeen = true;
+        enableBtn.classList.add('hidden');
+        manualPanel.classList.add('hidden');
+        hintEl.textContent = '陀螺仪已启用 · 旋转设备查看角速度';
+      } else if (!manualPanel.classList.contains('hidden')) {
+        manualPanel.classList.add('hidden');
+        hintEl.textContent = '陀螺仪已恢复';
+      }
+    }
+
+    state.x = x;
+    state.y = y;
+    state.z = z;
+    state.lastSensorTime = now;
+  }
+
+  function tryGenericGyro() {
+    if (!('Gyroscope' in window)) return;
+    try {
+      const gyro = new Gyroscope({ frequency: 60 });
+      gyro.addEventListener('reading', function () {
+        const now = performance.now();
+        // 如果 motion 数据正活跃，忽略
+        if (state.source === 'sensor' && now - state.lastSensorTime < 400) return;
+
+        if (state.source !== 'sensor') {
+          state.source = 'sensor';
+          if (!state.sensorSeen) {
+            state.sensorSeen = true;
+            enableBtn.classList.add('hidden');
+            manualPanel.classList.add('hidden');
+            hintEl.textContent = '陀螺仪已启用（Gyroscope API）';
+          }
+        }
+
+        state.x = gyro.x * 180 / Math.PI;
+        state.y = gyro.y * 180 / Math.PI;
+        state.z = gyro.z * 180 / Math.PI;
+        state.lastSensorTime = now;
+      });
+      gyro.addEventListener('error', function () {});
+      gyro.start();
+    } catch (e) { /* 不支持则忽略 */ }
+  }
+
+  function startSensor() {
+    window.addEventListener('devicemotion', onMotion, true);
+    tryGenericGyro();
+  }
+
+  /* ================= 手动模拟 ================= */
+  function onSlider() {
+    state.source = 'manual';
+    state.x = Number(slX.value) || 0;
+    state.y = Number(slY.value) || 0;
+    state.z = Number(slZ.value) || 0;
+    svX.textContent = slX.value;
+    svY.textContent = slY.value;
+    svZ.textContent = slZ.value;
+  }
+
+  slX.addEventListener('input', onSlider);
+  slY.addEventListener('input', onSlider);
+  slZ.addEventListener('input', onSlider);
+
+  /* ================= 重置姿态 ================= */
+  resetBtn.addEventListener('click', function () {
+    R = [1,0,0, 0,1,0, 0,0,1];
+  });
+
+  /* ================= 权限与启动 ================= */
+  function needsPermission() {
+    return typeof DeviceMotionEvent !== 'undefined' &&
+           typeof DeviceMotionEvent.requestPermission === 'function';
+  }
+
+  enableBtn.addEventListener('click', async function () {
+    enableBtn.disabled = true;
+    try {
+      const res = await DeviceMotionEvent.requestPermission();
+      if (res === 'granted') {
+        enableBtn.classList.add('hidden');
+        startSensor();
+        hintEl.textContent = '正在读取陀螺仪…';
+        setTimeout(function () {
+          if (!state.sensorSeen) {
+            manualPanel.classList.remove('hidden');
+            hintEl.textContent = '未检测到陀螺仪数据，可手动模拟';
+          }
+        }, 1500);
+      } else {
+        enableBtn.disabled = false;
+        manualPanel.classList.remove('hidden');
+        hintEl.textContent = '权限被拒绝，可手动模拟';
+      }
+    } catch (e) {
+      enableBtn.disabled = false;
+      manualPanel.classList.remove('hidden');
+      hintEl.textContent = '无法请求权限，可手动模拟';
+    }
+  });
+
+  /* ================= 启动 ================= */
+  function boot() {
+    initCanvases();
+    requestAnimationFrame(frame);
+
+    if (typeof DeviceMotionEvent === 'undefined') {
+      manualPanel.classList.remove('hidden');
+      hintEl.textContent = '浏览器不支持陀螺仪，可手动模拟';
+      return;
+    }
+
+    if (needsPermission()) {
+      // iOS 13+：必须由用户手势触发授权
+      enableBtn.classList.remove('hidden');
+      hintEl.textContent = '点击按钮启用陀螺仪';
+    } else {
+      startSensor();
+      hintEl.textContent = '正在读取陀螺仪…';
+      setTimeout(function () {
+        if (!state.sensorSeen) {
+          manualPanel.classList.remove('hidden');
+          hintEl.textContent = '未检测到陀螺仪数据，可手动模拟';
+        }
+      }, 1500);
+    }
+  }
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(initCanvases, 150);
+  });
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    boot();
+  } else {
+    document.addEventListener('DOMContentLoaded', boot);
+  }
+
+})();
+</script>
+</body>
+</html>

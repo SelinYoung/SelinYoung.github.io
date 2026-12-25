@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-26T05:22:23",
+  "total": 94,
+  "attempted": 0,
+  "sources": {},
+  "written": 0,
+  "not_found": 0,
+  "pruned": 0,
+  "delay_mode": "weighted-random-1-240s",
+  "source_map_records": 94,
+  "source_map_pruned": 0,
+  "source_map_original": 0,
+  "orphan_report_items": 0,
+  "journal_file": "lyrics_fetch_journal.jsonl",
+  "journal_resumed": 0,
+  "journal_events": 0,
+  "skipped_recorded": 0,
+  "recorded_no_lyrics": 0,
+  "note": "运行期变更只追加到 lyrics_fetch_journal.jsonl 中间日志；完全结束后与原 JSON 对比合并、一次性改写并验证无误才删除中间文件；启动时发现残留日志则先回放合并（断点续跑）。先清过时歌词并按 songs.json 同步台账，缺台账但已有同名 lrc 的补录 source=original 并跳过抓取，仅缺歌词文件的才抓取覆盖；抓一首存一首，命中记入来源台账，未命中记入无词列表且下次跳过，播放器回退 i/default.lrc",
+  "dry_run": false
+}

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>汉诺塔 · Tower of Hanoi</title>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background:
+      radial-gradient(1000px 600px at 50% -10%, #22345c 0%, #0d1424 55%, #070b14 100%);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #dfe7ff;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app {
+    width: min(880px, 100%);
+    background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.028));
+    border: 1px solid rgba(160,190,255,.16);
+    border-radius: 22px;
+    padding: 20px 22px 16px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.1);
+    backdrop-filter: blur(10px);
+  }
+
+  /* ---------- 顶部 ---------- */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: .08em;
+  }
+  h1 span { color: #7fb2ff; }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  button, select {
+    font: inherit;
+    font-size: 13px;
+    color: #dbe6ff;
+    background: rgba(120,160,255,.14);
+    border: 1px solid rgba(140,180,255,.3);
+    border-radius: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background .18s, border-color .18s, transform .1s, opacity .18s;
+  }
+  button:hover, select:hover {
+    background: rgba(120,160,255,.28);
+    border-color: rgba(150,190,255,.6);
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(180deg, #4a86ff, #2f63e0);
+    border-color: #5b93ff;
+    color: #fff;
+    font-weight: 600;
+  }
+  button.primary:hover { background: linear-gradient(180deg, #5c95ff, #3a6ff0); }
+  select { padding-right: 8px; }
+  select option { background: #16203a; color: #dfe7ff; }
+
+  /* ---------- 数据栏 ---------- */
+  .stats {
+    display: flex;
+    gap: 10px;
+    margin: 16px 0 12px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    flex: 1 1 96px;
+    min-width: 88px;
+    background: rgba(10,20,40,.5);
+    border: 1px solid rgba(120,160,255,.16);
+    border-radius: 12px;
+    padding: 7px 12px;
+    text-align: center;
+  }
+  .stat span {
+    display: block;
+    font-size: 11px;
+    color: #8ea3cc;
+    letter-spacing: .1em;
+    margin-bottom: 2px;
+  }
+  .stat b {
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* ---------- 舞台 & 棋盘 ---------- */
+  .stage { position: relative; }
+
+  .board {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background:
+      linear-gradient(180deg, rgba(90,140,255,.09), rgba(90,140,255,.02)),
+      radial-gradient(600px 200px at 50% 100%, rgba(80,130,255,.16), transparent 70%);
+    border: 1px solid rgba(120,160,255,.13);
+    transition: height .3s ease;
+  }
+
+  .peg-area {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 33.3333%;
+    cursor: pointer;
+    transition: background .22s;
+  }
+  .peg-area:hover { background: rgba(120,170,255,.07); }
+  .peg-area.selected {
+    background: linear-gradient(180deg, rgba(90,150,255,.20), rgba(90,150,255,.02));
+  }
+  .peg-area.shake { animation: shake .35s ease; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-6px); }
+    75%      { transform: translateX(6px); }
+  }
+
+  .rod {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    width: 12px;
+    transform: translateX(-50%);
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(90deg, #4d5680, #99a4cc 45%, #4d5680);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 12px rgba(90,130,255,.25);
+  }
+
+  .base {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 0;
+    height: 14px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #7c88b3, #333c5c);
+    box-shadow: 0 5px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+
+  /* ---------- 圆盘 ---------- */
+  .disk {
+    position: absolute;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    pointer-events: none;
+    transition:
+      left .24s cubic-bezier(.34, 1.1, .64, 1),
+      bottom .24s cubic-bezier(.34, 1.1, .64, 1),
+      filter .2s, box-shadow .2s;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.5),
+      inset 0 -3px 0 rgba(0,0,0,.25),
+      0 3px 10px rgba(0,0,0,.4);
+    will-change: left, bottom;
+  }
+  .disk.picked {
+    filter: brightness(1.15);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.65),
+      inset 0 -3px 0 rgba(0,0,0,.25),
+      0 0 0 2px rgba(255,255,255,.65),
+      0 8px 22px rgba(120,180,255,.7);
+  }
+
+  /* ---------- 胜利遮罩 ---------- */
+  .win {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8,14,28,.72);
+    backdrop-filter: blur(6px);
+    border-radius: 16px;
+    z-index: 20;
+    animation: fade .3s ease;
+  }
+  .win.show { display: flex; }
+
+  .win-card {
+    background: linear-gradient(180deg, #1b2742, #111a2e);
+    border: 1px solid rgba(140,180,255,.35);
+    border-radius: 18px;
+    padding: 22px 30px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.65);
+    animation: pop .38s cubic-bezier(.2, 1.3, .5, 1);
+  }
+  .win-card h2 { margin: 0 0 10px; font-size: 20px; }
+  .win-card p { margin: 6px 0; font-size: 14px; color: #b9c8e8; }
+  .win-card p b { color: #7fb2ff; font-size: 17px; }
+  .win-card .win-sub { font-size: 12px; color: #7d8db0; }
+  .win-card button { margin-top: 14px; }
+
+  @keyframes pop  { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .hint {
+    margin: 12px 2px 0;
+    font-size: 12px;
+    color: #7d8db0;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 480px) {
+    .app { padding: 16px 14px 12px; border-radius: 18px; }
+    h1 { font-size: 16px; }
+    button, select { padding: 7px 11px; font-size: 12px; }
+    .stat b { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top">
+    <h1>汉诺塔 <span>Tower of Hanoi</span></h1>
+    <div class="controls">
+      <select id="diskCount" title="圆盘数量">
+        <option value="3">3 个圆盘</option>
+        <option value="4" selected>4 个圆盘</option>
+        <option value="5">5 个圆盘</option>
+        <option value="6">6 个圆盘</option>
+        <option value="7">7 个圆盘</option>
+        <option value="8">8 个圆盘</option>
+      </select>
+      <button id="undo">撤销</button>
+      <button id="restart">重新开始</button>
+      <button id="autoSolve" class="primary">自动演示</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>步数</span><b id="moves">0</b></div>
+    <div class="stat"><span>最少步数</span><b id="minMoves">15</b></div>
+    <div class="stat"><span>用时</span><b id="time">00:00</b></div>
+  </div>
+
+  <div class="stage">
+    <div class="board" id="board"></div>
+    <div class="win" id="win">
+      <div class="win-card">
+        <h2>🎉 挑战成功</h2>
+        <p>你用了 <b id="winMoves">0</b> 步，耗时 <b id="winTime">00:00</b></p>
+        <p class="win-sub">理论最少需要 <b id="winMin">15</b> 步</p>
+        <button class="primary" id="playAgain">再玩一次</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">
+    点击柱子选中顶部圆盘，再点击另一根柱子放下它。<br>
+    规则：每次只能移动一个圆盘，且大盘不能压在小盘之上。目标是把所有圆盘移到最右边的柱子。
+  </p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===================== DOM ===================== */
+  const board    = document.getElementById('board');
+  const winEl    = document.getElementById('win');
+  const movesEl  = document.getElementById('moves');
+  const minEl    = document.getElementById('minMoves');
+  const timeEl   = document.getElementById('time');
+  const countSel = document.getElementById('diskCount');
+  const autoBtn  = document.getElementById('autoSolve');
+  const undoBtn  = document.getElementById('undo');
+  const restartBtn = document.getElementById('restart');
+  const playAgainBtn = document.getElementById('playAgain');
+
+  /* ===================== 常量 ===================== */
+  const COLORS = ['#ef5350', '#ff9f45', '#ffd23f', '#9ade4a', '#33d6a6', '#42a5f5', '#9575cd', '#f06292'];
+  const PEGS = 3;
+  const LIFT = 16;          // 选中时抬起高度
+  const BASE_OFFSET = 16;   // 第一层圆盘距底部的距离（底座高 14 + 2）
+
+  /* ===================== 状态 ===================== */
+  const state = {
+    n: 4,
+    pegs: [[], [], []],   // 每根柱子，从下到上存圆盘尺寸（1 最小）
+    selected: null,       // 当前选中的柱子索引
+    moves: 0,
+    history: [],          // 用于撤销
+    solved: false,
+    busy: false
+  };
+
+  let DISK_H = 28;
+  let GAP = 4;
+  let diskEls = {};       // size -> element
+  let timerId = null;
+  let startTime = 0;
+  let autoRunning = false;
+
+  /* ===================== 工具 ===================== */
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function fmtTime(ms) {
+    const total = Math.floor(ms / 1000);
+    const m = String(Math.floor(total / 60)).padStart(2, '0');
+    const s = String(total % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function startTimer() {
+    if (timerId) return;
+    startTime = Date.now();
+    timerId = setInterval(() => {
+      timeEl.textContent = fmtTime(Date.now() - startTime);
+    }, 200);
+  }
+
+  function stopTimer() {
+    clearInterval(timerId);
+    timerId = null;
+  }
+
+  /* ===================== 尺寸计算 ===================== */
+  function computeSizes(n) {
+    if (n <= 4)      { DISK_H = 28; GAP = 4; }
+    else if (n <= 6) { DISK_H = 24; GAP = 3; }
+    else             { DISK_H = 20; GAP = 3; }
+  }
+
+  function diskWidthPct(size) {
+    const minW = 13, maxW = 29;
+    const t = state.n === 1 ? 1 : (size - 1) / (state.n - 1);
+    return minW + (maxW - minW) * t;
+  }
+
+  /* ===================== 构建棋盘 ===================== */
+  function buildBoard() {
+    computeSizes(state.n);
+
+    const stackH = state.n * DISK_H + (state.n - 1) * GAP;
+    const rodH   = stackH + DISK_H * 0.85;
+
+    board.style.height = (BASE_OFFSET + rodH + 34) + 'px';
+    board.innerHTML = '';
+    diskEls = {};
+
+    // 三根柱子（同时作为点击热区）
+    for (let i = 0; i < PEGS; i++) {
+      const area = document.createElement('div');
+      area.className = 'peg-area';
+      area.style.left = (i * 100 / PEGS) + '%';
+
+      const rod = document.createElement('div');
+      rod.className = 'rod';
+      rod.style.height = rodH + 'px';
+
+      const base = document.createElement('div');
+      base.className = 'base';
+
+      area.appendChild(rod);
+      area.appendChild(base);
+      area.addEventListener('click', () => onPegClick(i));
+      board.appendChild(area);
+    }
+
+    // 圆盘
+    for (let s = 1; s <= state.n; s++) {
+      const el = document.createElement('div');
+      el.className = 'disk';
+      el.style.width = diskWidthPct(s) + '%';
+      el.style.height = DISK_H + 'px';
+      el.style.backgroundColor = COLORS[(s - 1) % COLORS.length];
+      el.style.backgroundImage =
+        'linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.08) 55%, rgba(0,0,0,.2))';
+      board.appendChild(el);
+      diskEls[s] = el;
+    }
+
+    layout();
+  }
+
+  /* ===================== 布局刷新 ===================== */
+  function layout() {
+    state.pegs.forEach((peg, p) => {
+      peg.forEach((size, idx) => {
+        const el = diskEls[size];
+        if (!el) return;
+
+        const lifted = (state.selected === p && idx === peg.length - 1);
+
+        el.style.left = ((p + 0.5) * 100 / PEGS) + '%';
+        el.style.bottom = (BASE_OFFSET + idx * (DISK_H + GAP) + (lifted ? LIFT : 0)) + 'px';
+        el.classList.toggle('picked', lifted);
+      });
+    });
+  }
+
+  /* ===================== UI 刷新 ===================== */
+  function updateUI() {
+    movesEl.textContent = state.moves;
+    minEl.textContent = Math.pow(2, state.n) - 1;
+
+    document.querySelectorAll('.peg-area').forEach((el, i) => {
+      el.classList.toggle('selected', state.selected === i);
+    });
+
+    undoBtn.disabled = state.history.length === 0 || state.busy || state.solved;
+  }
+
+  /* ===================== 核心移动 ===================== */
+  function doMove(from, to) {
+    const disk = state.pegs[from].pop();
+    state.pegs[to].push(disk);
+
+    state.moves++;
+    state.history.push({ from, to });
+    state.selected = null;
+
+    startTimer();
+    updateUI();
+    layout();
+    checkWin();
+  }
+
+  function onPegClick(p) {
+    if (state.busy || state.solved || autoRunning) return;
+
+    // 1) 还没有选中任何柱子
+    if (state.selected === null) {
+      if (state.pegs[p].length === 0) return;
+      state.selected = p;
+      updateUI();
+      layout();
+      return;
+    }
+
+    // 2) 再次点击同一根柱子 -> 取消选中
+    if (state.selected === p) {
+      state.selected = null;
+      updateUI();
+      layout();
+      return;
+    }
+
+    // 3) 尝试移动
+    const from = state.selected;
+    const disk = state.pegs[from][state.pegs[from].length - 1];
+    const top  = state.pegs[p][state.pegs[p].length - 1];
+
+    if (top === undefined || disk < top) {
+      doMove(from, p);
+    } else {
+      // 非法移动：取消选中 + 抖动提示
+      state.selected = null;
+      updateUI();
+      layout();
+      shakePeg(p);
+    }
+  }
+
+  function shakePeg(p) {
+    const area = board.children[p];
+    if (!area) return;
+    area.classList.add('shake');
+    setTimeout(() => area.classList.remove('shake'), 380);
+  }
+
+  /* ===================== 撤销 ===================== */
+  function undo() {
+    if (state.busy || state.solved || state.history.length === 0) return;
+
+    const m = state.history.pop();
+    const disk = state.pegs[m.to].pop();
+    state.pegs[m.from].push(disk);
+
+    state.moves--;
+    state.selected = null;
+
+    updateUI();
+    layout();
+  }
+
+  /* ===================== 胜利判定 ===================== */
+  function checkWin() {
+    if (state.pegs[PEGS - 1].length !== state.n) return;
+
+    state.solved = true;
+    stopTimer();
+
+    document.getElementById('winMoves').textContent = state.moves;
+    document.getElementById('winTime').textContent  = timeEl.textContent;
+    document.getElementById('winMin').textContent   = Math.pow(2, state.n) - 1;
+
+    setTimeout(() => winEl.classList.add('show'), 280);
+    updateUI();
+  }
+
+  function hideWin() {
+    winEl.classList.remove('show');
+  }
+
+  /* ===================== 重置 ===================== */
+  function resetGame() {
+    autoRunning = false;
+    stopTimer();
+    timeEl.textContent = '00:00';
+
+    state.selected = null;
+    state.moves = 0;
+    state.history = [];
+    state.solved = false;
+    state.busy = false;
+
+    state.pegs = [[], [], []];
+    for (let s = state.n; s >= 1; s--) state.pegs[0].push(s);
+
+    buildBoard();
+    updateUI();
+    hideWin();
+
+    autoBtn.textContent = '自动演示';
+  }
+
+  /* ===================== 自动演示 ===================== */
+  function hanoi(n, from, to, aux, out) {
+    if (n === 0) return;
+    hanoi(n - 1, from, aux, to, out);
+    out.push([from, to]);
+    hanoi(n - 1, aux, to, from, out);
+  }
+
+  async function toggleAuto() {
+    if (autoRunning) {          // 再次点击 = 停止
+      autoRunning = false;
+      return;
+    }
+
+    resetGame();
+
+    autoRunning = true;
+    state.busy = true;
+    autoBtn.textContent = '停止演示';
+    updateUI();
+
+    const moves = [];
+    hanoi(state.n, 0, PEGS - 1, 1, moves);
+
+    const delay = state.n <= 4 ? 320 : state.n <= 6 ? 180 : 100;
+
+    for (const [from, to] of moves) {
+      if (!autoRunning) break;
+      doMove(from, to);
+      await sleep(delay);
+    }
+
+    autoRunning = false;
+    state.busy = false;
+    autoBtn.textContent = '自动演示';
+    updateUI();
+  }
+
+  /* ===================== 事件绑定 ===================== */
+  countSel.addEventListener('change', () => {
+    state.n = parseInt(countSel.value, 10);
+    resetGame();
+  });
+
+  restartBtn.addEventListener('click', resetGame);
+  undoBtn.addEventListener('click', undo);
+  autoBtn.addEventListener('click', toggleAuto);
+  playAgainBtn.addEventListener('click', resetGame);
+
+  // 键盘快捷键：1 / 2 / 3 选择柱子，Z 撤销，R 重开
+  document.addEventListener('keydown', e => {
+    if (e.key === '1' || e.key === '2' || e.key === '3') {
+      onPegClick(parseInt(e.key, 10) - 1);
+    } else if (e.key === 'z' || e.key === 'Z') {
+      undo();
+    } else if (e.key === 'r' || e.key === 'R') {
+      resetGame();
+    }
+  });
+
+  // 窗口尺寸变化时重新布局（宽度用的是百分比，这里主要刷新高度）
+  window.addEventListener('resize', () => layout());
+
+  /* ===================== 启动 ===================== */
+  state.n = parseInt(countSel.value, 10);
+  resetGame();
+})();
+</script>
+</body>
+</html>

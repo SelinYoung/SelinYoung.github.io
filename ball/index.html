@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>重力迷宫球</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #eef7ff;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #game { display: block; position: fixed; inset: 0; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 10px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 5px;
+    pointer-events: none; z-index: 5;
+  }
+  .pill {
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-radius: 14px;
+    padding: 6px 10px;
+    font-size: 12px; font-weight: 700; color: #4c4a7a;
+    box-shadow: 0 4px 16px rgba(120,140,220,0.18);
+    pointer-events: auto;
+    border: none;
+    font-family: inherit;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  button.pill { cursor: pointer; transition: transform .12s; }
+  button.pill:active { transform: scale(0.94); }
+  #timer { font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+  #status { font-size: 12px; padding: 6px 10px; }
+
+  /* ---------- Overlays ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(238, 246, 255, 0.72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: opacity .28s ease;
+    padding: 20px;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .gone { display: none !important; }
+
+  .panel {
+    background: #fff;
+    border-radius: 30px;
+    padding: 34px 28px 28px;
+    box-shadow: 0 24px 70px rgba(120, 140, 220, 0.28), 0 2px 0 rgba(255,255,255,.8) inset;
+    text-align: center;
+    max-width: 440px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: pop .35s cubic-bezier(.2,1.2,.5,1);
+  }
+  @keyframes pop {
+    from { transform: scale(.88) translateY(12px); opacity: 0; }
+    to   { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  h1 {
+    font-size: 27px; color: #3b3a6b; letter-spacing: 1.5px;
+    margin-bottom: 10px; font-weight: 800;
+  }
+  .sub { color: #8b8fb8; font-size: 14px; margin-bottom: 22px; line-height: 1.65; }
+
+  .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .btn {
+    border: none; border-radius: 18px;
+    padding: 15px 26px;
+    font-size: 14px; font-weight: 700; color: #fff;
+    cursor: pointer;
+    transition: transform .14s, box-shadow .14s;
+    font-family: inherit;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn-pink {
+    background: linear-gradient(135deg, #ff9ec4, #ff6b9d);
+    box-shadow: 0 10px 22px rgba(255,107,157,.38);
+  }
+  .btn-cyan {
+    background: linear-gradient(135deg, #7ef0e4, #22d3ee);
+    box-shadow: 0 10px 22px rgba(34,211,238,.38);
+  }
+  .btn-ghost {
+    background: #f1f5ff; color: #6b6a94;
+    box-shadow: 0 6px 16px rgba(140,160,220,.16);
+  }
+  .btn.small { padding: 10px 18px; font-size: 12px; border-radius: 14px; }
+
+  .tip {
+    margin-top: 20px; font-size: 12px; color: #a8acc8; line-height: 1.7;
+  }
+  .dot-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 22px; }
+  .dot {
+    width: 46px; height: 46px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: #fff;
+  }
+  .dot.p1 { background: radial-gradient(circle at 35% 30%, #ffb3c9, #ff6b9d 60%, #e0245e); box-shadow: 0 6px 14px rgba(255,107,157,.35); }
+  .dot.p2 { background: radial-gradient(circle at 35% 30%, #7ff0e6, #22d3ee 60%, #0891b2); box-shadow: 0 6px 14px rgba(34,211,238,.35); }
+
+  /* ---------- 校准 ---------- */
+  .calib-icon {
+    width: 96px; height: 96px; margin: 4px auto 20px;
+    border-radius: 22px;
+    background: linear-gradient(145deg, #e0e9ff, #f7f0ff);
+    border: 2px solid #cbd6ff;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    box-shadow: 0 10px 24px rgba(140,160,220,.2) inset;
+  }
+  .calib-icon::after {
+    content: ''; width: 42px; height: 42px; border-radius: 50%;
+    border: 4px solid #9db0f5; border-top-color: #ff6b9d;
+    animation: spin 1.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- 配对 ---------- */
+  .label { text-align: left; font-size: 13px; color: #6b6a94; font-weight: 700; margin: 14px 0 4px; }
+  textarea {
+    width: 100%; height: 76px; border-radius: 14px;
+    border: 1px solid #dbe3ff; background: #f8faff;
+    padding: 10px 12px; font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: none; color: #4c4a7a; line-height: 1.45;
+  }
+  textarea:focus { outline: none; border-color: #9db0f5; }
+  .err { color: #e0245e; font-size: 13px; min-height: 18px; margin-top: 8px; font-weight: 700; }
+  .hint { color: #6b8fb8; font-size: 13px; margin-top: 12px; font-weight: 700; }
+  details.fallback { margin-top: 14px; text-align: left; }
+  details.fallback summary { cursor: pointer; font-size: 13px; color: #8b8fb8; padding: 8px 0; }
+  .qr-box {
+    min-height: 40px; display: flex; align-items: center; justify-content: center;
+    margin: 10px auto;
+  }
+  .qr-box canvas {
+    width: 220px; height: 220px; max-width: 100%; image-rendering: pixelated;
+    border-radius: 10px; box-shadow: 0 8px 20px rgba(120,140,220,.18);
+  }
+  #scanVideo {
+    width: 100%; max-width: 420px; aspect-ratio: 4 / 3;
+    background: #222; border-radius: 16px; margin: 10px auto; display: block;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="pill gone" id="status">P1 连接中</div>
+  <div class="pill" id="timer">0.0s</div>
+  <button class="pill" id="restartBtn">↺ 重来</button>
+  <button class="pill" id="hudBackBtn">⌂ 返回</button>
+  <button class="pill" id="soundBtn" title="音效开关">音效 开</button>
+</div>
+
+<!-- 方向校准（每次刷新页面都会出现） -->
+<div id="calib" class="overlay">
+  <div class="panel">
+    <h1>方向校准</h1>
+    <p class="sub">把手机平放在桌面，或保持你平时握持的自然姿势，<br>然后开始校准。校准时请保持设备静止。</p>
+    <div class="calib-icon"></div>
+    <div class="btn-row">
+      <button class="btn btn-pink" id="calibBtn">开始校准</button>
+      <button class="btn btn-ghost" id="skipCalibBtn">用键盘玩</button>
+    </div>
+    <p class="tip">每次刷新页面都会重新校准，基准姿态不会保存。</p>
+  </div>
+</div>
+
+<!-- 菜单 -->
+<div id="menu" class="overlay hidden">
+  <div class="panel">
+    <h1>重力迷宫球</h1>
+    <p class="sub">24×48 随机迷宫<br>倾斜手机，让小球滚进洞里</p>
+    <div class="btn-row">
+      <button class="btn btn-pink" data-mode="1">单人模式</button>
+      <button class="btn btn-cyan" data-mode="2">双人模式</button>
+    </div>
+    <p class="tip">
+      双人模式：局域网内两人配对，各自控制自己的球<br>
+      共用同一张地图，对方小球实时同步<br>
+      两球碰撞遵循二维动量守恒（等质量完全弹性）<br>
+      桌面端可用 方向键 / WASD 控制
+    </p>
+  </div>
+</div>
+
+<!-- 局域网配对 -->
+<div id="pair" class="overlay hidden">
+  <div class="panel">
+    <h1>局域网配对</h1>
+    <p class="sub">一人创建房间，一人加入房间，互相扫对方的二维码或复制粘贴配对码完成配对。</p>
+
+    <div id="pairRoles">
+      <div class="btn-row">
+        <button class="btn btn-pink" id="createBtn">创建房间（玩家1）</button>
+        <button class="btn btn-cyan" id="joinBtn">加入房间（玩家2）</button>
+      </div>
+      <button class="btn btn-ghost small" id="pairBack" style="margin-top:14px">返回菜单</button>
+    </div>
+
+    <div id="hostArea" class="gone">
+      <p class="label">① 让对方扫描你的邀请码</p>
+      <div class="qr-box" id="hostQr"></div>
+      <p class="hint" id="hostQrHint"></p>
+      <div class="btn-row">
+        <button class="btn btn-cyan small" id="hostScanAnswerBtn">扫对方应答码</button>
+        <button class="btn btn-ghost small" id="hostQrToggle">暂停/继续</button>
+      </div>
+
+      <details class="fallback">
+        <summary>复制粘贴（扫码不可用时）</summary>
+        <p class="label">邀请码</p>
+        <textarea id="offerCode" readonly></textarea>
+        <button class="btn btn-ghost small" id="copyOffer">复制邀请码</button>
+        <p class="label">应答码</p>
+        <textarea id="answerCode" placeholder="在这里粘贴应答码…"></textarea>
+        <button class="btn btn-cyan small" id="connectBtn">连接并开始</button>
+      </details>
+
+      <p class="err" id="hostErr"></p>
+      <button class="btn btn-ghost small" id="hostBack" style="margin-top:10px">上一步</button>
+    </div>
+
+    <div id="guestArea" class="gone">
+      <p class="label">① 扫描创建者的邀请码</p>
+      <div class="btn-row">
+        <button class="btn btn-cyan" id="guestScanOfferBtn">打开摄像头扫码</button>
+      </div>
+      <div id="guestQrWrap" class="gone">
+        <p class="label">② 让创建者扫描你的应答码</p>
+        <div class="qr-box" id="guestQr"></div>
+        <p class="hint" id="guestQrHint"></p>
+      </div>
+
+      <details class="fallback">
+        <summary>复制粘贴（扫码不可用时）</summary>
+        <p class="label">邀请码</p>
+        <textarea id="offerIn" placeholder="在这里粘贴邀请码…"></textarea>
+        <button class="btn btn-cyan small" id="genAnswerBtn">生成应答码</button>
+        <p class="label">应答码</p>
+        <textarea id="answerOut" readonly></textarea>
+        <button class="btn btn-ghost small" id="copyAnswer">复制应答码</button>
+      </details>
+
+      <p class="hint" id="guestHint"></p>
+      <p class="err" id="guestErr"></p>
+      <button class="btn btn-ghost small" id="guestBack" style="margin-top:10px">上一步</button>
+    </div>
+
+    <p class="tip">二维码会自动翻页，扫完所有帧即完成交换。</p>
+  </div>
+</div>
+
+<!-- 扫码 -->
+<div id="scan" class="overlay hidden">
+  <div class="panel">
+    <h1>扫描二维码</h1>
+    <p class="sub" id="scanHint">把摄像头对准对方屏幕</p>
+    <video id="scanVideo" playsinline muted></video>
+    <p class="hint" id="scanProgress"></p>
+    <div class="btn-row">
+      <button class="btn btn-cyan small" id="scanRestart">重新扫描</button>
+      <button class="btn btn-ghost small" id="scanEngine">识别引擎：自动</button>
+      <button class="btn btn-ghost small" id="scanClose">取消</button>
+    </div>
+    <p class="tip" style="margin-top:10px">可点「重新扫描」再试试；扫不出来可切换识别引擎，或用复制粘贴。</p>
+  </div>
+</div>
+
+<!-- 结果 -->
+<div id="result" class="overlay hidden">
+  <div class="panel">
+    <div class="dot-row" id="resDots"></div>
+    <h1 id="resTitle">通关！</h1>
+    <p class="sub" id="resTime">用时 0.0 秒</p>
+    <div class="btn-row">
+      <button class="btn btn-pink" id="againBtn">再来一局</button>
+      <button class="btn btn-ghost" id="menuBtn">返回菜单</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ============================================================
+  //  常量
+  // ============================================================
+  const CELL        = 72;
+  const WALL_T      = 9;
+  let   BALL_R      = 24;   // 球半径：单人 24，双人缩小到 13（两球可在通道并排错身）
+  const ACCEL       = 10000;
+  const DAMP        = 0.021;  // 当前值的 0.1 倍：惯性更强，更接近无阻尼滑行
+  const MAX_SPEED   = 4000;
+  const MAX_TILT    = 13;   // 满量程倾角：调小以提高灵敏度（轻微倾斜即可滚）
+  let   HOLE_R      = 28;   // 洞口半径：单人 28，双人等比缩小到 15
+  const HOLE_PULL   = 780;
+  let   HOLE_PULL_R = 78;   // 洞口引力范围：随洞口等比缩放
+  const E_BALL      = 1.0;   // 等质量完全弹性：严格满足二维动量守恒
+  const E_WALL      = 0.30;
+  const COLS        = 24;    // 宽24 × 高48 方块
+  const ROWS        = 48;
+  const FIXED_DT    = 1 / 240;  // 高速下缩小步长，防止穿墙/穿球
+  const NET_HZ      = 30;
+  const WALL_HIT_MIN = 260;  // 撞墙音效的最小法向撞击速度，低于此值视为贴墙滑动不发声
+
+  // ============================================================
+  //  DOM
+  // ============================================================
+  const $ = function (id) { return document.getElementById(id); };
+  const canvas   = $('game');
+  const ctx      = canvas.getContext('2d');
+  const timerEl  = $('timer');
+  const statusEl = $('status');
+  const calibEl  = $('calib');
+  const menuEl   = $('menu');
+  const pairEl   = $('pair');
+  const resultEl = $('result');
+  const resDots  = $('resDots');
+  const resTitle = $('resTitle');
+  const resTime  = $('resTime');
+
+  // ============================================================
+  //  全局状态
+  // ============================================================
+  let W = 0, H = 0;
+  let sc = 1, ox = 0, oy = 0;      // 整图缩放与居中偏移
+  let mazeLayer = null;            // 静态迷宫离屏图层（地板+网格+墙+洞口），只在布局时绘制一次
+
+  let state    = 'calib';  // calib | menu | pair | playing | won
+  let mode     = 1;
+  let maze     = null;
+  let walls    = [];
+  let goal     = null;
+  let balls    = [];
+  let elapsed  = 0;
+  let winner   = -1;
+
+  let tiltX = 0, tiltY = 0;
+  const keys = Object.create(null);
+
+  let lastTime = 0;
+  let acc = 0;
+
+  // ============================================================
+  //  工具
+  // ============================================================
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+
+  function roundRect(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y,     x + w, y + h, r);
+    c.arcTo(x + w, y + h, x,     y + h, r);
+    c.arcTo(x,     y + h, x,     y,     r);
+    c.arcTo(x,     y,     x + w, y,     r);
+    c.closePath();
+  }
+
+  // 可复现的伪随机数（同一 seed 生成同一迷宫）
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randomSeed() { return (Math.random() * 0xffffffff) >>> 0; }
+
+  // ============================================================
+  //  音效：Web Audio 实时合成，无需外部音频文件，完全离线可用
+  // ============================================================
+  const Sfx = {
+    ctx: null,
+    muted: false,
+    lastWall: 0,
+    lastHit: 0,
+
+    // 首次用户手势时解锁音频上下文（浏览器自动播放策略要求）
+    unlock: function () {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try { this.ctx = new AC(); } catch (e) { this.ctx = null; }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(function () {});
+      }
+    },
+
+    // 合成一个音符：freq 起始频率、to 结束频率、dur 时长、vol 音量、type 波形、delay 延迟
+    tone: function (freq, to, dur, vol, type, delay) {
+      if (this.muted) return;
+      this.unlock();
+      if (!this.ctx) return;
+      const ac = this.ctx;
+      const t0 = ac.currentTime + (delay || 0);
+      let osc, g;
+      try {
+        osc = ac.createOscillator();
+        g = ac.createGain();
+      } catch (e) { return; }
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      if (to && to !== freq) osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+      const peak = Math.max(0.0001, vol);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    },
+
+    // 撞墙：木板敲击声（中低频三角波 + 短音头，带一点木质余韵），过滤贴墙滑动 + 节流
+    wall: function (speed) {
+      if (speed < WALL_HIT_MIN) return;   // 沿墙滑动时法向速度很小，过滤掉
+      const now = performance.now();
+      if (now - this.lastWall < 120) return;
+      this.lastWall = now;
+      const v = clamp(speed / 1600, 0, 1);
+      // 木质"笃"声：中低频三角波下滑，余韵稍长
+      this.tone(260 + v * 90, 150, 0.11, 0.05 + v * 0.12, 'triangle');
+      // 敲击瞬间的短促音头，增加木头的质感
+      this.tone(520, 380, 0.028, 0.03 + v * 0.05, 'triangle');
+      // 同时震动 0.05 秒（静音时一并关闭；不支持的设备静默跳过）
+      if (!this.muted) {
+        try { if (navigator.vibrate) navigator.vibrate(50); } catch (e) {}
+      }
+    },
+
+    // 球撞球：木板碰击声（中频三角波短音，过滤低速贴靠）
+    hit: function (speed) {
+      if (speed < 120) return;
+      const now = performance.now();
+      if (now - this.lastHit < 120) return;
+      this.lastHit = now;
+      const v = clamp(speed / 1800, 0, 1);
+      this.tone(320 + v * 80, 190, 0.12, 0.07 + v * 0.13, 'triangle');
+      this.tone(600, 440, 0.03, 0.03 + v * 0.05, 'triangle');
+    },
+
+    // 进洞/胜利：上行三音
+    win: function () {
+      this.tone(523, 523, 0.16, 0.20, 'sine', 0);
+      this.tone(659, 659, 0.16, 0.20, 'sine', 0.13);
+      this.tone(784, 784, 0.34, 0.24, 'sine', 0.27);
+    },
+
+    // 校准完成：轻柔双音
+    ready: function () {
+      this.tone(660, 660, 0.12, 0.16, 'sine', 0);
+      this.tone(880, 880, 0.18, 0.16, 'sine', 0.10);
+    },
+
+    // 配对连接成功
+    connect: function () {
+      this.tone(392, 392, 0.12, 0.18, 'triangle', 0);
+      this.tone(523, 523, 0.14, 0.18, 'triangle', 0.11);
+      this.tone(784, 784, 0.26, 0.20, 'triangle', 0.23);
+    },
+
+    // 按钮点击
+    click: function () {
+      this.tone(880, 660, 0.06, 0.10, 'sine');
+    }
+  };
+
+  // 线段到点的最短距离平方（用于高速下的进洞判定，避免穿洞而过）
+  function segPointDist2(x0, y0, x1, y1, px, py) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const l2 = dx * dx + dy * dy;
+    let t = 0;
+    if (l2 > 1e-12) {
+      t = ((px - x0) * dx + (py - y0) * dy) / l2;
+      t = clamp(t, 0, 1);
+    }
+    const qx = x0 + t * dx - px;
+    const qy = y0 + t * dy - py;
+    return qx * qx + qy * qy;
+  }
+
+  // ============================================================
+  //  方向校准：以当前设备姿态为零点，消除轴向映射偏差
+  // ============================================================
+  const calib = {
+    base: null,              // 校准时记录的设备系重力方向
+    lastG: 0, lastB: 0,
+    sampling: false, samples: []
+  };
+
+  function onDeviceOrientation(e) {
+    if (e.gamma === null || e.beta === null) return;
+    calib.lastG = e.gamma;
+    calib.lastB = e.beta;
+    if (calib.sampling) calib.samples.push({ g: e.gamma, b: e.beta });
+  }
+
+  function getScreenAngle() {
+    try {
+      if (screen.orientation && typeof screen.orientation.angle === 'number') {
+        return screen.orientation.angle;
+      }
+      if (typeof window.orientation === 'number') return window.orientation;
+    } catch (err) {}
+    return 0;
+  }
+
+  // 由 beta/gamma 计算重力在设备屏幕平面内的分量
+  // 依据 DeviceOrientation 的 Z-X-Y 旋转模型：
+  //   gx =  cos(β)·sin(γ)   （指向设备右侧为正）
+  //   gy =  sin(β)          （指向屏幕下方 / canvas +y 为正）
+  // 这样即使校准时不是完全平放，也能正确还原倾斜方向
+  function gravityDevice(gdeg, bdeg) {
+    const b = bdeg * Math.PI / 180;
+    const g = gdeg * Math.PI / 180;
+    return {
+      x:  Math.cos(b) * Math.sin(g),
+      y:  Math.sin(b)
+    };
+  }
+
+  function computeTilt() {
+    if (!calib.base) return { tx: 0, ty: 0 };
+
+    const cur = gravityDevice(calib.lastG, calib.lastB);
+    let dx = cur.x - calib.base.x;
+    let dy = cur.y - calib.base.y;
+
+    // 设备系 → 当前屏幕系（支持横竖屏切换）
+    const rad = getScreenAngle() * Math.PI / 180;
+    const c = Math.cos(rad), s = Math.sin(rad);
+    const tx =  dx * c + dy * s;
+    const ty = -dx * s + dy * c;
+
+    const range = MAX_TILT * Math.PI / 180;   // 满量程倾角
+    // 归一化后走 0.6 次幂曲线：小倾角被放大（轻倾即滚），满量程仍为 1。
+    // 先扣掉死区，避免校准后静止时传感器噪声被幂曲线放大导致小球自漂。
+    const DEAD = 0.1 / MAX_TILT;   // 死区角度 0.1°（换算成归一化比例）
+    const curve = function (v) {
+      let n = clamp(v / range, -1, 1);
+      const a = Math.abs(n);
+      if (a <= DEAD) return 0;
+      n = Math.sign(n) * (a - DEAD) / (1 - DEAD);
+      return Math.sign(n) * Math.pow(Math.abs(n), 0.6);
+    };
+    return { tx: curve(tx), ty: curve(ty) };
+  }
+
+  async function ensureTiltPermission() {
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const r = await DeviceOrientationEvent.requestPermission();
+        return r === 'granted';
+      } catch (err) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function finishCalibration(useSamples) {
+    let g = calib.lastG, b = calib.lastB;
+    if (useSamples && calib.samples.length >= 3) {
+      let sg = 0, sb = 0;
+      for (let i = 0; i < calib.samples.length; i++) {
+        sg += calib.samples[i].g;
+        sb += calib.samples[i].b;
+      }
+      g = sg / calib.samples.length;
+      b = sb / calib.samples.length;
+    }
+    calib.base = gravityDevice(g, b);
+    calib.sampling = false;
+    calib.samples = [];
+    Sfx.ready();
+    state = 'menu';
+    setTimeout(function () {
+      calibEl.classList.add('hidden');
+      menuEl.classList.remove('hidden');
+    }, 250);
+  }
+
+  // ============================================================
+  //  迷宫生成（递归回溯，完美迷宫）
+  // ============================================================
+  function generateMaze(cols, rows, rng) {
+    const cells = [];
+    for (let i = 0; i < cols * rows; i++) {
+      cells.push({ walls: [true, true, true, true], visited: false });
+    }
+    const at = (x, y) => cells[y * cols + x];
+
+    const stack = [0];
+    cells[0].visited = true;
+
+    while (stack.length) {
+      const cur = stack[stack.length - 1];
+      const cx = cur % cols;
+      const cy = (cur - cx) / cols;
+
+      const nb = [];
+      if (cy > 0        && !at(cx, cy - 1).visited) nb.push([cx, cy - 1, 0, 2]);
+      if (cx < cols - 1 && !at(cx + 1, cy).visited) nb.push([cx + 1, cy, 1, 3]);
+      if (cy < rows - 1 && !at(cx, cy + 1).visited) nb.push([cx, cy + 1, 2, 0]);
+      if (cx > 0        && !at(cx - 1, cy).visited) nb.push([cx - 1, cy, 3, 1]);
+
+      if (!nb.length) { stack.pop(); continue; }
+
+      const pick = nb[(rng() * nb.length) | 0];
+      const nx = pick[0], ny = pick[1], w = pick[2], ow = pick[3];
+      cells[cur].walls[w] = false;
+      at(nx, ny).walls[ow] = false;
+      at(nx, ny).visited = true;
+      stack.push(ny * cols + nx);
+    }
+    return { cols, rows, cells };
+  }
+
+  // ============================================================
+  //  生成唯一墙段
+  // ============================================================
+  function buildWalls(mz) {
+    const { cols, rows, cells } = mz;
+    const out = [];
+
+    for (let y = 0; y <= rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        let has;
+        if (y === 0 || y === rows) has = true;
+        else has = cells[y * cols + x].walls[0];
+        if (has) out.push({ x0: x * CELL, y0: y * CELL, x1: (x + 1) * CELL, y1: y * CELL, h: true });
+      }
+    }
+    for (let x = 0; x <= cols; x++) {
+      for (let y = 0; y < rows; y++) {
+        let has;
+        if (x === 0 || x === cols) has = true;
+        else has = cells[y * cols + x].walls[3];
+        if (has) out.push({ x0: x * CELL, y0: y * CELL, x1: x * CELL, y1: (y + 1) * CELL, h: false });
+      }
+    }
+    return out;
+  }
+
+  // ============================================================
+  //  BFS：距起点最远的格子作为洞口
+  // ============================================================
+  function bfsFarthest(mz, startIdx) {
+    const { cols, rows, cells } = mz;
+    const dist = new Int32Array(cols * rows).fill(-1);
+    dist[startIdx] = 0;
+    const q = [startIdx];
+    let head = 0, far = startIdx;
+
+    while (head < q.length) {
+      const cur = q[head++];
+      if (dist[cur] > dist[far]) far = cur;
+      const cx = cur % cols;
+      const cy = (cur - cx) / cols;
+      const w  = cells[cur].walls;
+
+      if (!w[0] && cy > 0)        { const i = cur - cols; if (dist[i] < 0) { dist[i] = dist[cur] + 1; q.push(i); } }
+      if (!w[1] && cx < cols - 1) { const i = cur + 1;    if (dist[i] < 0) { dist[i] = dist[cur] + 1; q.push(i); } }
+      if (!w[2] && cy < rows - 1) { const i = cur + cols; if (dist[i] < 0) { dist[i] = dist[cur] + 1; q.push(i); } }
+      if (!w[3] && cx > 0)        { const i = cur - 1;    if (dist[i] < 0) { dist[i] = dist[cur] + 1; q.push(i); } }
+    }
+    return far;
+  }
+
+  // ============================================================
+  //  小球
+  // ============================================================
+  function makeBall(x, y, player) {
+    const pink = player === 1;
+    return {
+      x, y, px: x, py: y, vx: 0, vy: 0, r: BALL_R, player, finished: false,
+      wallImpact: 0,   // 本物理步内的最大撞墙法向速度，供音效判定
+      wallHit: false,  // 本物理步第一轮是否碰到墙，决定是否需要第二轮
+      light: pink ? '#ffd0dd' : '#a8f7ef',
+      mid:   pink ? '#ff6b9d' : '#22d3ee',
+      dark:  pink ? '#c9184a' : '#0e7490'
+    };
+  }
+
+  // ============================================================
+  //  物理：球 vs 墙
+  // ============================================================
+  function resolveBallWall(b, seg) {
+    const half = WALL_T / 2;
+    let rx0, ry0, rx1, ry1;
+
+    if (seg.h) {
+      rx0 = seg.x0 - half; rx1 = seg.x1 + half;
+      ry0 = seg.y0 - half; ry1 = seg.y0 + half;
+    } else {
+      rx0 = seg.x0 - half; rx1 = seg.x0 + half;
+      ry0 = seg.y0 - half; ry1 = seg.y1 + half;
+    }
+
+    if (b.x + b.r < rx0 || b.x - b.r > rx1 || b.y + b.r < ry0 || b.y - b.r > ry1) return;
+
+    const cx = clamp(b.x, rx0, rx1);
+    const cy = clamp(b.y, ry0, ry1);
+    let dx = b.x - cx, dy = b.y - cy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= b.r * b.r) return;
+
+    let d = Math.sqrt(d2);
+    let nx, ny;
+
+    if (d > 1e-6) {
+      nx = dx / d; ny = dy / d;
+    } else {
+      const dl = b.x - rx0, dr = rx1 - b.x, dt = b.y - ry0, db = ry1 - b.y;
+      const m = Math.min(dl, dr, dt, db);
+      if (m === dl)      { nx = -1; ny = 0; }
+      else if (m === dr) { nx =  1; ny = 0; }
+      else if (m === dt) { nx = 0; ny = -1; }
+      else               { nx = 0; ny =  1; }
+      d = -m;
+    }
+
+    const pen = b.r - d;
+    b.x += nx * pen;
+    b.y += ny * pen;
+    b.wallHit = true;
+
+    const vn = b.vx * nx + b.vy * ny;
+    if (vn < 0) {
+      // 只记录本物理步的最大撞击速度，发声在 update 里每步统一触发一次
+      if (-vn > b.wallImpact) b.wallImpact = -vn;
+      b.vx -= (1 + E_WALL) * vn * nx;
+      b.vy -= (1 + E_WALL) * vn * ny;
+    }
+  }
+
+  // ============================================================
+  //  物理：球 vs 球（等质量完全弹性二维碰撞，动量守恒）
+  // ============================================================
+  function collideBalls(a, b) {
+    let dx = b.x - a.x, dy = b.y - a.y;
+    let d  = Math.hypot(dx, dy);
+    const minD = a.r + b.r;
+    if (d >= minD) return;
+
+    if (d < 1e-6) {
+      const ang = Math.random() * Math.PI * 2;
+      dx = Math.cos(ang); dy = Math.sin(ang); d = 1;
+    }
+
+    const nx = dx / d, ny = dy / d;
+
+    // 位置分离，各退一半
+    const overlap = minD - d;
+    const half = overlap / 2;
+    a.x -= nx * half; a.y -= ny * half;
+    b.x += nx * half; b.y += ny * half;
+
+    // 法线方向相对速度
+    const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+    if (vn <= 0) return;
+
+    // 等质量：冲量 j = -(1+e) * vn / 2
+    // a.v' = a.v + j*n, b.v' = b.v - j*n，总动量保持不变
+    Sfx.hit(vn);
+    const j = -(1 + E_BALL) * vn / 2;
+    a.vx += j * nx; a.vy += j * ny;
+    b.vx -= j * nx; b.vy -= j * ny;
+  }
+
+  // ============================================================
+  //  输入：校准后的倾斜 + 键盘
+  // ============================================================
+  function getTilt() {
+    let tx = tiltX, ty = tiltY;
+
+    let kx = 0, ky = 0;
+    if (keys['ArrowLeft']  || keys['KeyA']) kx -= 1;
+    if (keys['ArrowRight'] || keys['KeyD']) kx += 1;
+    if (keys['ArrowUp']    || keys['KeyW']) ky -= 1;
+    if (keys['ArrowDown']  || keys['KeyS']) ky += 1;
+
+    if (kx || ky) {
+      const len = Math.hypot(kx, ky);
+      tx = kx / len;
+      ty = ky / len;
+    }
+    return { tx, ty };
+  }
+
+  // ============================================================
+  //  局域网联机（WebRTC DataChannel，手动交换信令）
+  // ============================================================
+  const net = {
+    role: 'none',       // none | host | guest
+    pc: null,
+    dc: null,
+    seed: 0,
+    connected: false,
+    myPlayer: 1,
+    remote: { x: 0, y: 0, vx: 0, vy: 0, finished: false, has: false },
+    sendAcc: 0
+  };
+
+  function makeCode(obj) {
+    return 'GB1.' + btoa(JSON.stringify(obj));
+  }
+  function parseCode(str) {
+    let s = (str || '').trim();
+    if (s.indexOf('GB1.') === 0) s = s.slice(4);
+    const obj = JSON.parse(atob(s));
+    if (!obj.type || !obj.sdp) throw new Error('邀请码格式不正确');
+    return obj;
+  }
+  function newPC() {
+    return new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    });
+  }
+  // 等待 ICE 收集完成，超时则复制粘贴，保证复制出去的码可用
+  function waitIce(pc, cb) {
+    let done = false;
+    const finish = function () {
+      if (done) return;
+      done = true;
+      clearTimeout(tm);
+      cb();
+    };
+    const tm = setTimeout(finish, 4000);
+    pc.onicecandidate = function (e) { if (e.candidate === null) finish(); };
+  }
+  function setErr(id, msg) { $(id).textContent = msg || ''; }
+  function updateStatus() {
+    if (mode === 2) {
+      statusEl.classList.remove('gone');
+      statusEl.textContent = 'P' + net.myPlayer + ' ' + (net.connected ? '已连接' : '连接中');
+    } else {
+      statusEl.classList.add('gone');
+    }
+  }
+  function sendObj(obj) {
+    if (net.dc && net.dc.readyState === 'open') {
+      try { net.dc.send(JSON.stringify(obj)); } catch (err) {}
+    }
+  }
+
+  function bindDC(dc) {
+    net.dc = dc;
+    dc.onopen = function () {
+      net.connected = true;
+      Sfx.connect();
+      updateStatus();
+      if (net.role === 'host') {
+        startGame(2, net.seed);
+        sendObj({ t: 'go' });
+      }
+    };
+    dc.onclose = function () {
+      net.connected = false;
+      if (state === 'playing') {
+        statusEl.textContent = 'P' + net.myPlayer + ' 连接断开';
+      }
+    };
+    dc.onmessage = function (e) {
+      let m;
+      try { m = JSON.parse(e.data); } catch (err) { return; }
+
+      if (m.t === 's') {
+        net.remote.x  = m.x;  net.remote.y  = m.y;
+        net.remote.vx = m.vx; net.remote.vy = m.vy;
+        net.remote.finished = !!m.f;
+        net.remote.has = true;
+      } else if (m.t === 'go') {
+        if (net.role === 'guest' && state !== 'playing' && state !== 'won') {
+          startGame(2, net.seed);
+        }
+      } else if (m.t === 'restartReq') {
+        // 玩家2请求重开：由创建者统一生成新种子，保证两端地图一致
+        if (net.role === 'host') {
+          const s = randomSeed();
+          net.seed = s;
+          sendObj({ t: 'restart', seed: s });
+          startGame(2, s);
+        }
+      } else if (m.t === 'restart') {
+        if (mode === 2) {
+          net.seed = (m.seed >>> 0);
+          startGame(2, net.seed);
+        }
+      } else if (m.t === 'w') {
+        if (state === 'playing') onWin(m.p);
+      }
+    };
+  }
+
+  function resetNet() {
+    try { if (net.dc) net.dc.close(); } catch (err) {}
+    try { if (net.pc) net.pc.close(); } catch (err) {}
+    net.role = 'none'; net.pc = null; net.dc = null;
+    net.connected = false; net.myPlayer = 1;
+    net.remote = { x: 0, y: 0, vx: 0, vy: 0, finished: false, has: false };
+    net.sendAcc = 0;
+  }
+
+  // ============================================================
+  //  二维码配对：信令压缩后拆成多帧扫码，也可以复制粘贴
+  // ============================================================
+  const QR_CHUNK = 100;
+  const qrFlow = {
+    code: '', frames: [], idx: 0, timer: null,
+    stream: null, detector: null, raf: 0, busy: false, collecting: null,
+    engine: 'auto',        // auto | native | jsqr —— 可手动切换
+    nativeFails: 0,        // 原生引擎连续失败次数，用于 auto 模式自动切到 jsQR
+    jsqrReady: false,
+    decodedOnce: false
+  };
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      const s = document.createElement('script');
+      s.src = src; s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  async function ensureQRLib() {
+    if (typeof qrcode === 'function') return true;
+    try {
+      await loadScript('qrcode.js');
+      return typeof qrcode === 'function';
+    } catch (err) { return false; }
+  }
+  async function ensureJsQR() {
+    if (window.jsQR) return true;
+    try {
+      await loadScript('jsQR.js');
+      return !!window.jsQR;
+    } catch (err) { return false; }
+  }
+
+  function bytesToB64(bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(s);
+  }
+  function b64ToBytes(b64) {
+    const s = atob(b64);
+    const a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  async function compressCode(text) {
+    if (!('CompressionStream' in window)) return text;
+    try {
+      const cs = new CompressionStream('gzip');
+      const w = cs.writable.getWriter();
+      w.write(new TextEncoder().encode(text)); w.close();
+      const buf = await new Response(cs.readable).arrayBuffer();
+      return 'GBZ.' + bytesToB64(new Uint8Array(buf));
+    } catch (err) { return text; }
+  }
+  async function decompressCode(text) {
+    if (text.indexOf('GBZ.') !== 0) return text;
+    const ds = new DecompressionStream('gzip');
+    const w = ds.writable.getWriter();
+    w.write(b64ToBytes(text.slice(4))); w.close();
+    const buf = await new Response(ds.readable).arrayBuffer();
+    return new TextDecoder().decode(buf);
+  }
+
+  // 帧格式：Q1/<序号>/<总数>/<数据>。序号用固定宽度零填充，肉眼即可确认是哪一帧。
+  function makeFrames(code) {
+    const out = [];
+    for (let i = 0; i < code.length; i += QR_CHUNK) out.push(code.slice(i, i + QR_CHUNK));
+    const width = String(out.length - 1).length || 1;
+    const pad = function (v) { const s = String(v); return '0'.repeat(Math.max(0, width - s.length)) + s; };
+    return out.map(function (chunk, i) {
+      // 开头即索引标志「Q1/序号/总数/」，扫码端按序号排序、去掉标志后拼接数据
+      return 'Q1/' + pad(i) + '/' + pad(out.length) + '/' + chunk;
+    });
+  }
+  function parseFrame(payload) {
+    const m = /^Q1\/(\d+)\/(\d+)\/([\s\S]*)$/.exec(payload || '');
+    if (!m) return null;
+    const i = +m[1], n = +m[2];
+    if (!(n >= 1) || i < 0 || i >= n) return null;  // 校验序号合法性
+    return { i: i, n: n, chunk: m[3] };
+  }
+
+  function drawQR(box, payload) {
+    box.innerHTML = '';
+    if (typeof qrcode !== 'function') {
+      box.textContent = '二维码组件未加载，请用下方复制粘贴';
+      return;
+    }
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(payload);
+      qr.make();
+      const n = qr.getModuleCount();
+      const qu = 2;
+      const scale = Math.max(2, Math.floor(220 / (n + qu * 2)));
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = (n + qu * 2) * scale;
+      const c = cv.getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+      c.fillStyle = '#000';
+      for (let r = 0; r < n; r++) {
+        for (let col = 0; col < n; col++) {
+          if (qr.isDark(r, col)) c.fillRect((col + qu) * scale, (r + qu) * scale, scale, scale);
+        }
+      }
+      box.appendChild(cv);
+    } catch (err) {
+      box.textContent = '二维码生成失败，请用下方复制粘贴';
+    }
+  }
+
+  function stopQRDisplay() {
+    if (qrFlow.timer) { clearInterval(qrFlow.timer); qrFlow.timer = null; }
+  }
+  async function startQRDisplay(box, hintEl, code) {
+    stopQRDisplay();
+    await ensureQRLib();
+    const frames = makeFrames(code);
+    qrFlow.code = code;
+    qrFlow.frames = frames;
+    qrFlow.idx = 0;
+    const show = function () {
+      drawQR(box, frames[qrFlow.idx]);
+      hintEl.textContent = '第 ' + (qrFlow.idx + 1) + ' / ' + frames.length + ' 帧（自动翻页）';
+    };
+    show();
+    qrFlow.timer = setInterval(function () {
+      qrFlow.idx = (qrFlow.idx + 1) % frames.length;
+      show();
+    }, 900);
+  }
+  function toggleQRDisplay(box, hintEl) {
+    if (qrFlow.timer) {
+      stopQRDisplay();
+      hintEl.textContent = '已暂停（第 ' + (qrFlow.idx + 1) + ' / ' + qrFlow.frames.length + ' 帧）';
+    } else if (qrFlow.code) {
+      startQRDisplay(box, hintEl, qrFlow.code);
+    }
+  }
+
+  function closeScanner() {
+    $('scan').classList.add('hidden');
+    if (qrFlow.raf) cancelAnimationFrame(qrFlow.raf);
+    if (qrFlow.stream) {
+      qrFlow.stream.getTracks().forEach(function (t) { t.stop(); });
+      qrFlow.stream = null;
+    }
+    qrFlow.detector = null;
+    qrFlow.collecting = null;
+    qrFlow.busy = false;
+  }
+
+  async function scanFrames(hint, label, onDone) {
+    $('scanHint').textContent = label;
+    $('scanProgress').textContent = '正在启动摄像头…';
+    $('scan').classList.remove('hidden');
+    qrFlow.collecting = { parts: [], total: 0, onDone: onDone };
+    qrFlow.nativeFails = 0;
+    qrFlow.decodedOnce = false;
+    qrFlow.detector = null;
+    qrFlow.engine = 'auto';
+
+    // 无论浏览器是否自带 BarcodeDetector，都预先加载 jsQR 作为备份引擎
+    ensureJsQR().then(function (ok) { qrFlow.jsqrReady = !!ok; });
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } }
+      });
+      qrFlow.stream = stream;
+      const video = $('scanVideo');
+      video.srcObject = stream;
+      await video.play();
+      if ('BarcodeDetector' in window) {
+        try { qrFlow.detector = new BarcodeDetector({ formats: ['qr_code'] }); }
+        catch (e) { qrFlow.detector = null; }
+      }
+      if (!qrFlow.detector && !qrFlow.jsqrReady) {
+        $('scanProgress').textContent = '该浏览器不支持扫码，请用下方的复制粘贴';
+        return;
+      }
+      updateEngineLabel();
+      $('scanProgress').textContent = '正在扫描 0 / ? 帧';
+      qrFlow.raf = requestAnimationFrame(scanLoop);
+    } catch (err) {
+      $('scanProgress').textContent = '无法打开摄像头：' + err.message + '（可尝试使用复制粘贴）';
+    }
+  }
+
+  function updateEngineLabel() {
+    const el = $('scanEngine');
+    if (!el) return;
+    const names = { auto: '自动', native: '系统识别', jsqr: '兼容识别' };
+    el.textContent = '识别引擎：' + names[qrFlow.engine];
+  }
+
+  async function scanLoop() {
+    if ($('scan').classList.contains('hidden')) return;
+    qrFlow.raf = requestAnimationFrame(scanLoop);
+    if (qrFlow.busy) return;
+    const video = $('scanVideo');
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    qrFlow.busy = true;
+
+    const w = video.videoWidth, h = video.videoHeight;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    c.drawImage(video, 0, 0, w, h);
+
+    let codes = [];
+    const wantNative = (qrFlow.engine === 'auto' || qrFlow.engine === 'native') && qrFlow.detector;
+    const wantJsqr   = (qrFlow.engine === 'auto' || qrFlow.engine === 'jsqr') && window.jsQR;
+
+    // 引擎1：浏览器原生 BarcodeDetector
+    if (wantNative) {
+      try {
+        const found = await qrFlow.detector.detect(cv);
+        if (found && found.length) {
+          codes = codes.concat(found.map(function (x) { return x.rawValue; }));
+          qrFlow.nativeFails = 0;
+        } else {
+          qrFlow.nativeFails++;
+        }
+      } catch (err) { qrFlow.nativeFails++; }
+    }
+
+    // 引擎2：jsQR（原生失败或 auto 模式下始终并行尝试）
+    if (wantJsqr && (codes.length === 0 || qrFlow.engine === 'auto')) {
+      try {
+        // 缩小分辨率再喂给 jsQR，兼顾速度与识别率
+        const maxW = 1280;
+        let sw = w, sh = h;
+        if (w > maxW) { sh = Math.round(h * maxW / w); sw = maxW; }
+        let scanCv = cv;
+        if (sw !== w) {
+          scanCv = document.createElement('canvas');
+          scanCv.width = sw; scanCv.height = sh;
+          scanCv.getContext('2d').drawImage(video, 0, 0, sw, sh);
+        }
+        const img = scanCv.getContext('2d').getImageData(0, 0, sw, sh);
+        const r = jsQR(img.data, sw, sh);
+        if (r) codes.push(r.data);
+      } catch (err) {}
+    }
+
+    // auto 模式：原生引擎多次失败后自动切到兼容识别，并给出提示
+    if (qrFlow.engine === 'auto' && qrFlow.nativeFails >= 40 && window.jsQR) {
+      qrFlow.engine = 'jsqr';
+      updateEngineLabel();
+      $('scanProgress').textContent = '已自动切换到兼容识别，请继续对准二维码';
+    }
+
+    for (let k = 0; k < codes.length; k++) {
+      const f = parseFrame(codes[k]);
+      const col = qrFlow.collecting;
+      if (!f || !col || f.i >= f.n) continue;
+      if (!col.total) { col.total = f.n; col.parts = new Array(f.n); }
+      if (f.n !== col.total) continue;
+      col.parts[f.i] = f.chunk;
+      // 已收到的帧编号（1 起），让用户能看到确实在按序号归位
+      const received = [];
+      for (let p = 0; p < col.parts.length; p++) {
+        if (col.parts[p] !== undefined) received.push(p + 1);
+      }
+      const got = received.length;
+      $('scanProgress').textContent = '已扫描 ' + got + ' / ' + col.total + ' 帧（第 ' + received.join('、') + ' 帧）';
+      if (got === col.total) {
+        // 按序号严格排序后拼接：标志 Q1/i/n/ 已在 parseFrame 时去掉，这里只剩数据
+        let text = '';
+        for (let p = 0; p < col.parts.length; p++) {
+          if (col.parts[p] === undefined) { text = null; break; }
+          text += col.parts[p];
+        }
+        if (text === null) continue;
+        closeScanner();
+        const code = await decompressCode(text);
+        col.onDone(code);
+        qrFlow.busy = false;
+        return;
+      }
+    }
+    qrFlow.busy = false;
+  }
+
+  async function hostCreate() {
+    setErr('hostErr', '');
+    if (!window.RTCPeerConnection) { setErr('hostErr', '当前浏览器不支持 WebRTC'); return; }
+    resetNet();
+    net.role = 'host';
+    net.seed = randomSeed();
+
+    try {
+      const pc = newPC();
+      net.pc = pc;
+      const dc = pc.createDataChannel('gravity-ball', { ordered: true });
+      bindDC(dc);
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      waitIce(pc, async function () {
+        const code = makeCode({
+          type: 'offer', sdp: pc.localDescription.sdp, seed: net.seed
+        });
+        $('offerCode').value = code;
+        $('pairRoles').classList.add('gone');
+        $('hostArea').classList.remove('gone');
+        const packed = await compressCode(code);
+        startQRDisplay($('hostQr'), $('hostQrHint'), packed);
+      });
+    } catch (err) {
+      setErr('hostErr', '创建失败：' + err.message);
+    }
+  }
+
+  async function guestJoin() {
+    setErr('guestErr', '');
+    if (!window.RTCPeerConnection) { setErr('guestErr', '当前浏览器不支持 WebRTC'); return; }
+    let offer;
+    try {
+      offer = parseCode($('offerIn').value);
+      if (offer.type !== 'offer') throw new Error('这不是邀请码');
+    } catch (err) {
+      setErr('guestErr', '邀请码无效：' + err.message);
+      return;
+    }
+
+    resetNet();
+    net.role = 'guest';
+    net.seed = (offer.seed >>> 0);
+
+    try {
+      const pc = newPC();
+      net.pc = pc;
+      pc.ondatachannel = function (e) { bindDC(e.channel); };
+
+      await pc.setRemoteDescription({ type: 'offer', sdp: offer.sdp });
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      waitIce(pc, async function () {
+        const code = makeCode({
+          type: 'answer', sdp: pc.localDescription.sdp
+        });
+        $('answerOut').value = code;
+        $('pairRoles').classList.add('gone');
+        $('guestArea').classList.remove('gone');
+        $('guestHint').textContent = '应答码已生成，让创建者扫描二维码…';
+        $('guestQrWrap').classList.remove('gone');
+        const packed = await compressCode(code);
+        startQRDisplay($('guestQr'), $('guestQrHint'), packed);
+      });
+    } catch (err) {
+      setErr('guestErr', '加入失败：' + err.message);
+    }
+  }
+
+  async function hostConnect() {
+    setErr('hostErr', '');
+    let ans;
+    try {
+      ans = parseCode($('answerCode').value);
+      if (ans.type !== 'answer') throw new Error('这不是应答码');
+    } catch (err) {
+      setErr('hostErr', '应答码无效：' + err.message);
+      return;
+    }
+    try {
+      await net.pc.setRemoteDescription({ type: 'answer', sdp: ans.sdp });
+      $('connectBtn').textContent = '连接中…';
+    } catch (err) {
+      setErr('hostErr', '连接失败：' + err.message);
+    }
+  }
+
+  function copyText(id, btn) {
+    const ta = $(id);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      btn.textContent = '已复制 ✓';
+      setTimeout(function () { btn.textContent = btn.dataset.orig; }, 1200);
+    } catch (err) {
+      setErr(id === 'offerCode' ? 'hostErr' : 'guestErr', '复制失败，请手动长按选择');
+    }
+  }
+
+  // 点击"加入房间"：先切到客人面板，让用户扫码或粘贴邀请码；
+  // 真正的 guestJoin() 只在拿到邀请码后（扫码完成 / 点生成应答码）才调用。
+  function showGuestArea() {
+    setErr('guestErr', '');
+    $('guestHint').textContent = '';
+    $('guestQrWrap').classList.add('gone');
+    $('pairRoles').classList.add('gone');
+    $('hostArea').classList.add('gone');
+    $('guestArea').classList.remove('gone');
+  }
+
+  function showPair() {
+    releaseWakeLock();
+    stopQRDisplay();
+    closeScanner();
+    $('hostQr').innerHTML = '';
+    $('guestQr').innerHTML = '';
+    $('hostQrHint').textContent = '';
+    $('guestQrHint').textContent = '';
+    $('guestQrWrap').classList.add('gone');
+    state = 'pair';
+    setErr('hostErr', ''); setErr('guestErr', '');
+    $('offerCode').value = ''; $('answerCode').value = '';
+    $('offerIn').value = ''; $('answerOut').value = '';
+    $('guestHint').textContent = '';
+    $('connectBtn').textContent = '连接并开始';
+    $('pairRoles').classList.remove('gone');
+    $('hostArea').classList.add('gone');
+    $('guestArea').classList.add('gone');
+    menuEl.classList.add('hidden');
+    pairEl.classList.remove('hidden');
+  }
+
+  // ============================================================
+  //  布局
+  // ============================================================
+  function layout() {
+    const dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.width  = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (!maze) return;
+
+    // 整张地图铺满可视区域并居中
+    const mw = maze.cols * CELL;
+    const mh = maze.rows * CELL;
+    const padX = 12;
+    const padTop = 70;
+    const padBottom = 12;
+
+    const availW = Math.max(60, W - padX * 2);
+    const availH = Math.max(60, H - padTop - padBottom);
+
+    sc = Math.min(availW / mw, availH / mh);
+    ox = (W - mw * sc) / 2;
+    oy = padTop + (availH - mh * sc) / 2;
+
+    buildMazeLayer();
+  }
+
+  // 把静态迷宫（地板/网格/墙/洞口）预渲染到离屏 canvas，
+  // 之后每帧只是一次 drawImage，避免每帧重画上千段墙与大面积阴影
+  function buildMazeLayer() {
+    if (!maze) { mazeLayer = null; return; }
+    const mw = maze.cols * CELL;
+    const mh = maze.rows * CELL;
+    const dpr = window.devicePixelRatio || 1;
+
+    if (!mazeLayer) mazeLayer = document.createElement('canvas');
+    // 以屏幕实际像素分辨率渲染，兼顾清晰度与绘制成本
+    mazeLayer.width  = Math.max(1, Math.round(mw * sc * dpr));
+    mazeLayer.height = Math.max(1, Math.round(mh * sc * dpr));
+    const mc = mazeLayer.getContext('2d');
+    mc.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+    drawMaze(mc, mw, mh);
+    drawGoal(mc);
+  }
+
+  // ============================================================
+  //  屏幕常亮：只在地图界面保持，离开即释放
+  // ============================================================
+  let wakeLock = null;
+  async function acquireWakeLock() {
+    try {
+      if (!('wakeLock' in navigator) || wakeLock) return;
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', function () { wakeLock = null; });
+    } catch (err) {
+      wakeLock = null;   // 浏览器不支持或被拒绝时静默降级
+    }
+  }
+  function releaseWakeLock() {
+    if (wakeLock) {
+      try { wakeLock.release(); } catch (err) {}
+      wakeLock = null;
+    }
+  }
+
+  // ============================================================
+  //  游戏流程
+  // ============================================================
+  function startGame(m, seed) {
+    mode = m;
+    // 双人模式缩小球与洞口：两球直径之和(4×13=52) < 通道净宽(72-9=63)，可并排错身、互相超越
+    if (mode === 2) {
+      BALL_R = 13;
+      HOLE_R = 15;
+      HOLE_PULL_R = 42;
+    } else {
+      BALL_R = 24;
+      HOLE_R = 28;
+      HOLE_PULL_R = 78;
+    }
+    const useSeed = (seed == null) ? randomSeed() : (seed >>> 0);
+    maze = generateMaze(COLS, ROWS, mulberry32(useSeed));
+    walls = buildWalls(maze);
+
+    const farIdx = bfsFarthest(maze, 0);
+
+    const sx = (0 % COLS + 0.5) * CELL;
+    const sy = ((0 / COLS) | 0) * CELL + CELL / 2;
+    const gx = (farIdx % COLS + 0.5) * CELL;
+    const gy = ((farIdx / COLS) | 0) * CELL + CELL / 2;
+
+    goal = { x: gx, y: gy, r: HOLE_R };
+
+    net.myPlayer = (mode === 2 && net.role === 'guest') ? 2 : 1;
+    net.remote.has = false;
+    net.sendAcc = 0;
+    net.connected = !!(mode === 2 && net.dc && net.dc.readyState === 'open');
+
+    balls = [];
+    if (mode === 1) {
+      balls.push(makeBall(sx, sy, 1));
+    } else {
+      // 球缩小后一格可并排放下两球：同一起点格内左右错开，公平竞争同一条路径
+      const gap = BALL_R + 3;
+      balls.push(makeBall(sx - gap, sy, 1));
+      balls.push(makeBall(sx + gap, sy, 2));
+    }
+
+    elapsed  = 0;
+    winner   = -1;
+    state    = 'playing';
+    acc      = 0;
+    lastTime = 0;
+    tiltX = 0; tiltY = 0;
+
+    updateStatus();
+    layout();
+
+    stopQRDisplay();
+    closeScanner();
+    pairEl.classList.add('hidden');
+    menuEl.classList.add('hidden');
+    resultEl.classList.add('hidden');
+    calibEl.classList.add('hidden');
+    acquireWakeLock();
+  }
+
+  function backToMenu() {
+    releaseWakeLock();
+    resetNet();
+    state  = 'menu';
+    maze   = null;
+    walls  = [];
+    balls  = [];
+    goal   = null;
+    timerEl.textContent = '0.0s';
+    statusEl.classList.add('gone');
+
+    resultEl.classList.add('hidden');
+    pairEl.classList.add('hidden');
+    menuEl.classList.remove('hidden');
+  }
+
+  function onWin(player) {
+    if (state === 'won') return;
+    Sfx.win();
+    winner = player;
+    state  = 'won';
+
+    if (mode === 2) sendObj({ t: 'w', p: player });
+
+    if (mode === 1) {
+      resDots.innerHTML = '<div class="dot p1">●</div>';
+      resTitle.textContent = '通关！';
+    } else {
+      resDots.innerHTML =
+        '<div class="dot p1" style="opacity:' + (player === 1 ? 1 : 0.3) + '">●</div>' +
+        '<div class="dot p2" style="opacity:' + (player === 2 ? 1 : 0.3) + '">●</div>';
+      resTitle.textContent = '玩家 ' + player + ' 获胜！';
+    }
+    resTime.textContent = '用时 ' + elapsed.toFixed(1) + ' 秒';
+
+    setTimeout(function () {
+      if (state === 'won') resultEl.classList.remove('hidden');
+    }, 300);
+  }
+
+  // ============================================================
+  //  物理更新
+  // ============================================================
+  function update(dt) {
+    if (state !== 'playing') return;
+
+    elapsed += dt;
+    const t = getTilt();
+    const tx = t.tx, ty = t.ty;
+
+    // 记录本步起点，用于高速下的扫掠进洞判定
+    for (let k = 0; k < balls.length; k++) {
+      balls[k].px = balls[k].x;
+      balls[k].py = balls[k].y;
+    }
+
+    // 本机只积分自己控制的球
+    const me = (mode === 2) ? balls[net.myPlayer - 1] : balls[0];
+    if (me && !me.finished) {
+      me.vx += tx * ACCEL * dt;
+      me.vy += ty * ACCEL * dt;
+
+      const damp = Math.exp(-DAMP * dt);
+      me.vx *= damp;
+      me.vy *= damp;
+
+      const sp = Math.hypot(me.vx, me.vy);
+      if (sp > MAX_SPEED) {
+        me.vx *= MAX_SPEED / sp;
+        me.vy *= MAX_SPEED / sp;
+      }
+
+      // 洞口引力
+      const dx = goal.x - me.x, dy = goal.y - me.y;
+      const dd = Math.hypot(dx, dy);
+      if (dd < HOLE_PULL_R && dd > 1) {
+        const pull = (1 - dd / HOLE_PULL_R) * HOLE_PULL;
+        me.vx += (dx / dd) * pull * dt;
+        me.vy += (dy / dd) * pull * dt;
+      }
+
+      me.x += me.vx * dt;
+      me.y += me.vy * dt;
+
+      // 球 vs 墙：空旷处只需一轮；仅当碰到墙时再跑第二轮消除夹墙抖动
+      // （避免每步固定两轮全墙遍历——那是大地图下的主要 CPU 开销）
+      me.wallImpact = 0;
+      me.wallHit = false;
+      for (let j = 0; j < walls.length; j++) resolveBallWall(me, walls[j]);
+      if (me.wallHit) {
+        me.wallHit = false;
+        for (let j = 0; j < walls.length; j++) resolveBallWall(me, walls[j]);
+      }
+      // 每个物理步最多触发一次撞墙音效；贴墙滑动（撞击速度小）完全不触发
+      if (me.wallImpact >= WALL_HIT_MIN) Sfx.wall(me.wallImpact);
+    }
+
+    // 对方的球：用网络状态平滑跟随（墙碰撞由其拥有者负责）
+    if (mode === 2 && net.remote.has) {
+      const other = balls[net.myPlayer === 1 ? 1 : 0];
+      if (other && !other.finished) {
+        const a = 1 - Math.exp(-18 * dt);
+        other.x  += (net.remote.x  - other.x)  * a;
+        other.y  += (net.remote.y  - other.y)  * a;
+        other.vx  = net.remote.vx;
+        other.vy  = net.remote.vy;
+      }
+    }
+
+    // 球 vs 球：两端执行同一套等质量完全弹性碰撞，各自更新自己的球
+    if (mode === 2 && balls.length === 2 && !balls[0].finished && !balls[1].finished) {
+      collideBalls(balls[0], balls[1]);
+    }
+
+    // 进洞判定
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (b.finished) continue;
+      if (segPointDist2(b.px, b.py, b.x, b.y, goal.x, goal.y) < goal.r * goal.r) {
+        b.finished = true;
+        if (winner === -1) onWin(b.player);
+      }
+    }
+
+    // 发送本机小球状态
+    if (mode === 2 && net.dc && net.dc.readyState === 'open') {
+      net.sendAcc += dt;
+      if (net.sendAcc >= 1 / NET_HZ) {
+        net.sendAcc = 0;
+        const b = balls[net.myPlayer - 1];
+        if (b) {
+          sendObj({
+            t: 's',
+            x: +b.x.toFixed(2), y: +b.y.toFixed(2),
+            vx: +b.vx.toFixed(2), vy: +b.vy.toFixed(2),
+            f: b.finished
+          });
+        }
+      }
+    }
+  }
+
+  // ============================================================
+  //  渲染
+  // ============================================================
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0,   '#eef7ff');
+    bg.addColorStop(0.5, '#f8f1ff');
+    bg.addColorStop(1,   '#fff0f6');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    if (!maze) return;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(sc, sc);
+
+    // 静态迷宫已预渲染到离屏图层：每帧一次 drawImage（按逻辑尺寸贴回）
+    if (mazeLayer) {
+      const mw = maze.cols * CELL;
+      const mh = maze.rows * CELL;
+      ctx.drawImage(mazeLayer, 0, 0, mw, mh);
+    }
+
+    drawBalls();
+
+    ctx.restore();
+  }
+
+  function drawMaze(c, mw, mh) {
+    // 地板
+    c.save();
+    roundRect(c, 0, 0, mw, mh, 18);
+    c.fillStyle = '#ffffff';
+    c.shadowColor = 'rgba(140,160,220,0.28)';
+    c.shadowBlur = 34;
+    c.shadowOffsetY = 12;
+    c.fill();
+    c.restore();
+
+    // 地板网格
+    c.save();
+    roundRect(c, 0, 0, mw, mh, 18);
+    c.clip();
+    c.strokeStyle = 'rgba(198,214,255,0.55)';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let x = 0; x <= maze.cols; x++) { c.moveTo(x * CELL, 0); c.lineTo(x * CELL, mh); }
+    for (let y = 0; y <= maze.rows; y++) { c.moveTo(0, y * CELL); c.lineTo(mw, y * CELL); }
+    c.stroke();
+    c.restore();
+
+    // 墙（直接绘制全部）
+    const half = WALL_T / 2;
+    c.save();
+    c.fillStyle = '#c7d2fe';
+    c.strokeStyle = '#9db0f5';
+    c.lineWidth = 2;
+    c.lineJoin = 'round';
+    for (let i = 0; i < walls.length; i++) {
+      const s = walls[i];
+      if (s.h) {
+        roundRect(c, s.x0 - half, s.y0 - half, s.x1 - s.x0 + WALL_T, WALL_T, 4);
+      } else {
+        roundRect(c, s.x0 - half, s.y0 - half, WALL_T, s.y1 - s.y0 + WALL_T, 4);
+      }
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawGoal(c) {
+    const glow = c.createRadialGradient(
+      goal.x, goal.y, goal.r * 0.6,
+      goal.x, goal.y, goal.r * 2.8
+    );
+    glow.addColorStop(0, 'rgba(255,214,102,0.50)');
+    glow.addColorStop(1, 'rgba(255,214,102,0)');
+    c.beginPath();
+    c.arc(goal.x, goal.y, goal.r * 2.8, 0, Math.PI * 2);
+    c.fillStyle = glow;
+    c.fill();
+
+    c.beginPath();
+    c.arc(goal.x, goal.y, goal.r, 0, Math.PI * 2);
+    c.fillStyle = '#3c3a72';
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.9)';
+    c.lineWidth = 3;
+    c.stroke();
+
+    const inner = c.createRadialGradient(
+      goal.x, goal.y - goal.r * 0.4, 1,
+      goal.x, goal.y, goal.r
+    );
+    inner.addColorStop(0, 'rgba(122,112,205,0.95)');
+    inner.addColorStop(1, 'rgba(30,28,70,1)');
+    c.beginPath();
+    c.arc(goal.x, goal.y, goal.r - 2.5, 0, Math.PI * 2);
+    c.fillStyle = inner;
+    c.fill();
+  }
+
+  function drawBalls() {
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (b.finished) continue;
+
+      // 影子
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + b.r * 0.78, b.r * 0.92, b.r * 0.38, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(120,130,180,0.20)';
+      ctx.fill();
+
+      // 球体
+      const g = ctx.createRadialGradient(
+        b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1,
+        b.x, b.y, b.r
+      );
+      g.addColorStop(0,    b.light);
+      g.addColorStop(0.55, b.mid);
+      g.addColorStop(1,    b.dark);
+
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      // 高光
+      ctx.beginPath();
+      ctx.ellipse(
+        b.x - b.r * 0.32, b.y - b.r * 0.38,
+        b.r * 0.26, b.r * 0.17, -0.6, 0, Math.PI * 2
+      );
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fill();
+    }
+  }
+
+  // ============================================================
+  //  HUD
+  // ============================================================
+  function updateHUD() {
+    if (state === 'playing' || state === 'won') {
+      timerEl.textContent = elapsed.toFixed(1) + 's';
+    } else {
+      timerEl.textContent = '0.0s';
+    }
+  }
+
+  // ============================================================
+  //  主循环
+  // ============================================================
+  function loop(t) {
+    requestAnimationFrame(loop);
+
+    if (!lastTime) lastTime = t;
+    let dt = (t - lastTime) / 1000;
+    lastTime = t;
+    if (dt > 0.1) dt = 0.1;
+
+    if (state === 'playing') {
+      acc += dt;
+      let steps = 0;
+      while (acc >= FIXED_DT && steps < 20) {
+        update(FIXED_DT);
+        acc -= FIXED_DT;
+        steps++;
+        if (state !== 'playing') break;
+      }
+      if (steps >= 20) acc = 0;
+    }
+
+    // 持续把传感器值换算成相对校准基准的倾斜量
+    if (calib.base) {
+      const v = computeTilt();
+      tiltX = v.tx; tiltY = v.ty;
+    }
+
+    render();
+    updateHUD();
+  }
+
+  // ============================================================
+  //  事件绑定
+  // ============================================================
+  // 校准
+  $('calibBtn').addEventListener('click', async function () {
+    const btn = this;
+    btn.disabled = true;
+    await ensureTiltPermission();
+    calib.sampling = true;
+    calib.samples = [];
+    btn.textContent = '采集中…请保持静止';
+    setTimeout(function () {
+      finishCalibration(true);
+    }, 1400);
+  });
+  $('skipCalibBtn').addEventListener('click', function () {
+    finishCalibration(false);
+  });
+
+  // 菜单按钮
+  const menuBtns = menuEl.querySelectorAll('.btn[data-mode]');
+  for (let i = 0; i < menuBtns.length; i++) {
+    menuBtns[i].addEventListener('click', async function () {
+      const m = parseInt(this.getAttribute('data-mode'), 10);
+      if (m === 2) {
+        await ensureTiltPermission();
+        showPair();
+      } else {
+        await ensureTiltPermission();
+        startGame(1);
+      }
+    });
+  }
+
+  // 配对按钮
+  $('createBtn').addEventListener('click', hostCreate);
+  $('joinBtn').addEventListener('click', showGuestArea);
+  $('connectBtn').addEventListener('click', hostConnect);
+  $('genAnswerBtn').addEventListener('click', guestJoin);
+  $('copyOffer').addEventListener('click', function () { copyText('offerCode', this); });
+  $('copyAnswer').addEventListener('click', function () { copyText('answerOut', this); });
+  $('copyOffer').dataset.orig = $('copyOffer').textContent;
+  $('copyAnswer').dataset.orig = $('copyAnswer').textContent;
+
+  // 二维码扫码
+  $('hostScanAnswerBtn').addEventListener('click', function () {
+    scanFrames('', '把摄像头对准加入者屏幕上的应答码二维码', function (code) {
+      $('answerCode').value = code;
+      hostConnect();
+    });
+  });
+  $('guestScanOfferBtn').addEventListener('click', function () {
+    scanFrames('', '把摄像头对准创建者屏幕上的邀请码二维码', async function (code) {
+      $('offerIn').value = code;
+      await guestJoin();
+    });
+  });
+  $('hostQrToggle').addEventListener('click', function () {
+    toggleQRDisplay($('hostQr'), $('hostQrHint'));
+  });
+  $('scanEngine').addEventListener('click', function () {
+    const seq = ['auto', 'native', 'jsqr'];
+    const i = seq.indexOf(qrFlow.engine);
+    qrFlow.engine = seq[(i + 1) % seq.length];
+    qrFlow.nativeFails = 0;
+    updateEngineLabel();
+    $('scanProgress').textContent = '已切换引擎，请继续对准二维码';
+  });
+  // 重新扫描：清空已收集的帧，摄像头保持开启，从头开始收集
+  $('scanRestart').addEventListener('click', function () {
+    if (qrFlow.collecting) {
+      qrFlow.collecting.total = 0;
+      qrFlow.collecting.parts = [];
+    }
+    qrFlow.nativeFails = 0;
+    qrFlow.busy = false;
+    $('scanProgress').textContent = '已重新开始，正在扫描 0 / ? 帧';
+  });
+  $('scanClose').addEventListener('click', closeScanner);
+
+  function pairBack() {
+    releaseWakeLock();
+    stopQRDisplay();
+    closeScanner();
+    resetNet();
+    state = 'menu';
+    pairEl.classList.add('hidden');
+    menuEl.classList.remove('hidden');
+  }
+  $('pairBack').addEventListener('click', pairBack);
+  $('hostBack').addEventListener('click', pairBack);
+  $('guestBack').addEventListener('click', pairBack);
+
+  // 重开：双人模式下由创建者生成新种子并同步给对方
+  function requestRestart() {
+    if (mode !== 2) { startGame(1); return; }
+    if (net.role === 'host' || !net.connected) {
+      const s = randomSeed();
+      net.seed = s;
+      sendObj({ t: 'restart', seed: s });
+      startGame(2, s);
+    } else {
+      sendObj({ t: 'restartReq' });
+    }
+  }
+
+  // 重来
+  $('restartBtn').addEventListener('click', function () {
+    if (state === 'menu' || state === 'pair' || state === 'calib') return;
+    requestRestart();
+  });
+
+  // 返回首页（单人/双人通用）
+  $('hudBackBtn').addEventListener('click', function () {
+    if (state === 'menu' || state === 'pair' || state === 'calib') return;
+    backToMenu();
+  });
+
+  // 再来一局
+  $('againBtn').addEventListener('click', requestRestart);
+
+  // 返回菜单
+  $('menuBtn').addEventListener('click', backToMenu);
+
+  // 键盘
+  window.addEventListener('keydown', function (e) {
+    keys[e.code] = true;
+    if (e.code === 'ArrowUp' || e.code === 'ArrowDown' ||
+        e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'Space') {
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    keys[e.code] = false;
+  });
+
+  // 重力感应
+  window.addEventListener('deviceorientation', onDeviceOrientation, true);
+
+  // 尺寸变化
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(layout, 120);
+  });
+
+  // 切回页面时若仍在地图上，重新申请屏幕常亮
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && (state === 'playing' || state === 'won')) {
+      acquireWakeLock();
+    }
+  });
+
+  // 音效开关
+  $('soundBtn').addEventListener('click', function () {
+    Sfx.muted = !Sfx.muted;
+    this.textContent = Sfx.muted ? '音效 关' : '音效 开';
+    if (!Sfx.muted) Sfx.click();
+  });
+
+  // 首次用户手势时解锁 Web Audio（浏览器自动播放策略要求）
+  document.addEventListener('pointerdown', function () { Sfx.unlock(); }, true);
+
+  // 初始：显示校准面板（刷新即重新校准）
+  calibEl.classList.remove('hidden');
+  layout();
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

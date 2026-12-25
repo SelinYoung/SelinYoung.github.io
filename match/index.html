@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>消消乐 · 8×12 高饱和配色</title>
+<style>
+  :root{
+    --gap: 4px;
+    /* 8列 × 12行，自动适配屏幕高度与宽度 */
+    --cell: max(24px, min(
+      46px,
+      calc((100vw - 32px - 9 * var(--gap)) / 8),
+      calc((100vh - 210px - 13 * var(--gap)) / 12)
+    ));
+  }
+  @supports (height: 100dvh){
+    :root{
+      --cell: max(24px, min(
+        46px,
+        calc((100vw - 32px - 9 * var(--gap)) / 8),
+        calc((100dvh - 210px - 13 * var(--gap)) / 12)
+      ));
+    }
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height: 100%; }
+  body{
+    margin: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% -10%, #2f3272 0%, #161832 45%, #0b0c1c 100%);
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e9eaff;
+    padding: 10px;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .wrap{ display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+  h1{
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 5px;
+    font-weight: 900;
+    background: linear-gradient(90deg, #7ee8fa, #eec0c6, #f6d365);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hud{ display: flex; gap: 10px; }
+  .stat{
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px;
+    padding: 4px 18px;
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 86px;
+  }
+  .stat .label{ font-size: 10px; opacity: .55; letter-spacing: 2px; }
+  .stat .value{ font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  #board{
+    position: relative;
+    width: calc(var(--cell) * 8 + var(--gap) * 9);
+    height: calc(var(--cell) * 12 + var(--gap) * 13);
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 16px;
+    box-shadow: inset 0 0 44px rgba(0,0,0,.42), 0 16px 40px rgba(0,0,0,.55);
+    overflow: hidden;
+  }
+
+  /* ---------- 方块 ---------- */
+  .tile{
+    position: absolute;
+    width: var(--cell);
+    height: var(--cell);
+    left: calc(var(--gap) + var(--col, 0) * (var(--cell) + var(--gap)));
+    top:  calc(var(--gap) + var(--row, 0) * (var(--cell) + var(--gap)));
+    border-radius: 30%;
+    cursor: pointer;
+    transition: top .3s cubic-bezier(.25,.9,.3,1),
+                left .3s cubic-bezier(.25,.9,.3,1),
+                transform .15s ease,
+                box-shadow .15s ease;
+    box-shadow: inset 0 -4px 8px rgba(0,0,0,.32),
+                inset 0 3px 7px rgba(255,255,255,.42),
+                0 3px 7px rgba(0,0,0,.38);
+    will-change: top, left;
+  }
+  .tile:active{ transform: scale(.93); }
+
+  .tile.selected{
+    transform: scale(1.1);
+    box-shadow: 0 0 0 3px #fff, 0 0 22px rgba(255,255,255,.95);
+    z-index: 4;
+  }
+
+  @keyframes pop{
+    0%   { transform: scale(1);    opacity: 1; }
+    45%  { transform: scale(1.22); opacity: 1; }
+    100% { transform: scale(0);    opacity: 0; }
+  }
+  .tile.pop{ animation: pop .3s ease-in forwards; z-index: 3; }
+
+  @keyframes shake{
+    0%,100%{ transform: translateX(0); }
+    25%    { transform: translateX(-6px); }
+    75%    { transform: translateX(6px); }
+  }
+  .tile.shake{ animation: shake .3s ease; }
+
+  @keyframes appear{
+    from{ opacity: 0; transform: scale(.35); }
+    to  { opacity: 1; transform: scale(1); }
+  }
+  .tile.appear{ animation: appear .32s cubic-bezier(.2,1.4,.4,1) backwards; }
+
+  /* ---------- 飘分 ---------- */
+  .float{
+    position: absolute;
+    left: calc(var(--gap) + var(--col, 0) * (var(--cell) + var(--gap)));
+    top:  calc(var(--gap) + var(--row, 0) * (var(--cell) + var(--gap)));
+    width: var(--cell);
+    height: var(--cell);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900;
+    font-size: 16px;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(255,255,255,.95), 0 2px 6px rgba(0,0,0,.75);
+    pointer-events: none;
+    animation: floatUp .85s ease-out forwards;
+  }
+  @keyframes floatUp{
+    0%   { transform: translateY(6px)  scale(.5);  opacity: 0; }
+    25%  { transform: translateY(-4px) scale(1.18); opacity: 1; }
+    100% { transform: translateY(-46px) scale(1);  opacity: 0; }
+  }
+
+  /* ---------- 其它 ---------- */
+  .rules{
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+    font-size: 11px; opacity: .75; max-width: 440px;
+  }
+  .rules span{
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  button{
+    font: inherit;
+    padding: 7px 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.2);
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+    color: #e9eaff;
+    cursor: pointer;
+    font-weight: 700;
+    letter-spacing: 3px;
+    transition: .2s;
+  }
+  button:hover{
+    background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.1));
+    transform: translateY(-1px);
+  }
+  button:active{ transform: translateY(0) scale(.96); }
+
+  #toast{
+    position: fixed;
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%) scale(.9);
+    background: rgba(20,22,50,.95);
+    border: 1px solid rgba(255,255,255,.2);
+    padding: 12px 26px;
+    border-radius: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    opacity: 0;
+    pointer-events: none;
+    transition: .3s;
+    z-index: 100;
+  }
+  #toast.show{ opacity: 1; transform: translate(-50%,-50%) scale(1); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>消 消 乐</h1>
+
+  <div class="hud">
+    <div class="stat"><span class="label">分数</span><span class="value" id="score">0</span></div>
+    <div class="stat"><span class="label">最高分</span><span class="value" id="best">0</span></div>
+  </div>
+
+  <div id="board"></div>
+
+  <div class="rules">
+    <span>3 连 → +1</span>
+    <span>4 连 / 2×2 → +3</span>
+    <span>5 连 / 2×2+1 → +5</span>
+    <span>6 连 → +8</span>
+    <span>7 连 → +10</span>
+  </div>
+
+  <button id="restart">重 新 开 始</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== 配置 ==================== */
+  // 8列 × 12行（如需 12列×8行，互换 ROWS 与 COLS 即可）
+  const ROWS = 12, COLS = 8;
+
+  // 6 种高饱和度颜色：红、橙、黄、绿、蓝、紫
+  const COLORS = [
+    { base: '#ff0033', light: '#ff7088', dark: '#a60021' }, // 红
+    { base: '#ff6a00', light: '#ffb25c', dark: '#a64200' }, // 橙
+    { base: '#ffe600', light: '#fff87a', dark: '#b5a000' }, // 黄
+    { base: '#00cc33', light: '#6bff8a', dark: '#007a1f' }, // 绿
+    { base: '#0066ff', light: '#70adff', dark: '#003da6' }, // 蓝
+    { base: '#9900ff', light: '#cc85ff', dark: '#5c0099' }, // 紫
+  ];
+
+  /* ==================== 状态 ==================== */
+  let board = [];              // board[r][c] = tile | null
+  let score = 0;
+  let best = 0;
+  try { best = Number(localStorage.getItem('xxl_best') || 0); } catch(e) { best = 0; }
+  let busy = false;
+  let selected = null;
+
+  const boardEl = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const bestEl  = document.getElementById('best');
+  const toastEl = document.getElementById('toast');
+
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
+  const randColor = () => Math.floor(Math.random() * COLORS.length);
+
+  /* ==================== 工具 ==================== */
+  function applyColor(el, colorIdx) {
+    const c = COLORS[colorIdx];
+    el.style.background = `radial-gradient(circle at 30% 25%, ${c.light} 0%, ${c.base} 55%, ${c.dark} 100%)`;
+  }
+
+  function setPos(t) {
+    t.el.style.setProperty('--row', t.r);
+    t.el.style.setProperty('--col', t.c);
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
+  }
+
+  function updateScore() {
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('xxl_best', best); } catch(e) {}
+    }
+    bestEl.textContent = best;
+  }
+
+  /* ==================== 创建方块 ==================== */
+  function createTile(r, c, color, startRow) {
+    const el = document.createElement('div');
+    el.className = 'tile';
+    applyColor(el, color);
+    el.style.setProperty('--col', c);
+
+    const tile = { r, c, color, el };
+    el.addEventListener('click', () => onTileClick(tile));
+
+    if (startRow !== undefined) {
+      el.style.setProperty('--row', startRow);
+      boardEl.appendChild(el);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.setProperty('--row', r);
+      }));
+    } else {
+      el.style.setProperty('--row', r);
+      boardEl.appendChild(el);
+    }
+    return tile;
+  }
+
+  /* ==================== 匹配检测 ==================== */
+
+  function findGroups() {
+    const matched = new Set();
+
+    // 横向 3 连以上
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS) {
+        const t = board[r][c];
+        if (!t) { c++; continue; }
+        let e = c;
+        while (e + 1 < COLS) {
+          const n = board[r][e + 1];
+          if (!n || n.color !== t.color) break;
+          e++;
+        }
+        if (e - c + 1 >= 3) for (let i = c; i <= e; i++) matched.add(r + ',' + i);
+        c = e + 1;
+      }
+    }
+
+    // 纵向 3 连以上
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS) {
+        const t = board[r][c];
+        if (!t) { r++; continue; }
+        let e = r;
+        while (e + 1 < ROWS) {
+          const n = board[e + 1][c];
+          if (!n || n.color !== t.color) break;
+          e++;
+        }
+        if (e - r + 1 >= 3) for (let i = r; i <= e; i++) matched.add(i + ',' + c);
+        r = e + 1;
+      }
+    }
+
+    // 2×2 方块
+    for (let r = 0; r < ROWS - 1; r++) {
+      for (let c = 0; c < COLS - 1; c++) {
+        const a = board[r][c], b = board[r][c + 1];
+        const d = board[r + 1][c], e = board[r + 1][c + 1];
+        if (!a || !b || !d || !e) continue;
+        if (a.color === b.color && a.color === d.color && a.color === e.color) {
+          matched.add(r + ',' + c);
+          matched.add(r + ',' + (c + 1));
+          matched.add((r + 1) + ',' + c);
+          matched.add((r + 1) + ',' + (c + 1));
+        }
+      }
+    }
+
+    // 把匹配格按「同色 + 四邻接」聚成一组
+    const visited = new Set();
+    const groups = [];
+    const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    for (const key of matched) {
+      if (visited.has(key)) continue;
+      const [sr, sc] = key.split(',').map(Number);
+      const color = board[sr][sc].color;
+
+      const stack = [[sr, sc]];
+      visited.add(key);
+      const cells = [];
+
+      while (stack.length) {
+        const [r, c] = stack.pop();
+        cells.push([r, c]);
+        for (const [dr, dc] of DIRS) {
+          const nr = r + dr, nc = c + dc;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+          const nk = nr + ',' + nc;
+          if (visited.has(nk) || !matched.has(nk)) continue;
+          const nt = board[nr][nc];
+          if (!nt || nt.color !== color) continue;
+          visited.add(nk);
+          stack.push([nr, nc]);
+        }
+      }
+      groups.push(cells);
+    }
+
+    return groups;
+  }
+
+  // 按连通块数量计分：3→1，4→3，5→5，6→8，7→10
+  function scoreFor(n) {
+    if (n <= 3) return 1;
+    if (n === 4) return 3;
+    if (n === 5) return 5;
+    if (n === 6) return 8;
+    if (n === 7) return 10;
+    return 12;
+  }
+
+  /* ==================== 消除 / 下落 ==================== */
+
+  function showFloat(r, c, text) {
+    const el = document.createElement('div');
+    el.className = 'float';
+    el.textContent = text;
+    el.style.setProperty('--row', r);
+    el.style.setProperty('--col', c);
+    boardEl.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  async function clearGroups(groups) {
+    for (const cells of groups) {
+      for (const [r, c] of cells) {
+        const t = board[r][c];
+        if (!t) continue;
+        board[r][c] = null;
+        t.el.classList.add('pop');
+        setTimeout(() => t.el.remove(), 320);
+      }
+    }
+    await sleep(250);
+  }
+
+  function applyGravity() {
+    for (let c = 0; c < COLS; c++) {
+      let write = ROWS - 1;
+
+      // 已有方块下落
+      for (let r = ROWS - 1; r >= 0; r--) {
+        const t = board[r][c];
+        if (!t) continue;
+        if (write !== r) {
+          board[write][c] = t;
+          board[r][c] = null;
+          t.r = write;
+          setPos(t);
+        }
+        write--;
+      }
+
+      // 顶部补充新方块
+      const emptyCount = write + 1;
+      for (let r = write; r >= 0; r--) {
+        const startRow = r - emptyCount;
+        board[r][c] = createTile(r, c, randColor(), startRow);
+      }
+    }
+  }
+
+  /* ==================== 主流程 ==================== */
+
+  async function resolveAll() {
+    while (true) {
+      const groups = findGroups();
+      if (groups.length === 0) break;
+
+      let gained = 0;
+      for (const cells of groups) {
+        const pts = scoreFor(cells.length);
+        gained += pts;
+        showFloat(cells[0][0], cells[0][1], '+' + pts);
+      }
+
+      score += gained;
+      updateScore();
+
+      await clearGroups(groups);
+      applyGravity();
+      await sleep(340);
+    }
+    await ensurePlayable();
+  }
+
+  function swapTiles(a, b) {
+    const ar = a.r, ac = a.c, br = b.r, bc = b.c;
+    board[ar][ac] = b;
+    board[br][bc] = a;
+    a.r = br; a.c = bc;
+    b.r = ar; b.c = ac;
+    setPos(a);
+    setPos(b);
+  }
+
+  async function trySwap(a, b) {
+    busy = true;
+
+    swapTiles(a, b);
+    await sleep(260);
+
+    if (findGroups().length === 0) {
+      // 无效交换，换回去
+      swapTiles(a, b);
+      a.el.classList.add('shake');
+      b.el.classList.add('shake');
+      await sleep(310);
+      a.el.classList.remove('shake');
+      b.el.classList.remove('shake');
+      busy = false;
+      return;
+    }
+
+    await resolveAll();
+    busy = false;
+  }
+
+  function onTileClick(tile) {
+    if (busy) return;
+
+    if (!selected) {
+      selected = tile;
+      tile.el.classList.add('selected');
+      return;
+    }
+
+    if (selected === tile) {
+      selected.el.classList.remove('selected');
+      selected = null;
+      return;
+    }
+
+    const adjacent = Math.abs(selected.r - tile.r) + Math.abs(selected.c - tile.c) === 1;
+
+    if (adjacent) {
+      const a = selected;
+      a.el.classList.remove('selected');
+      selected = null;
+      trySwap(a, tile);
+    } else {
+      selected.el.classList.remove('selected');
+      selected = tile;
+      tile.el.classList.add('selected');
+    }
+  }
+
+  /* ==================== 死局检测 / 洗牌 ==================== */
+
+  function gridHasMatch(g) {
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS - 2; c++)
+        if (g[r][c] >= 0 && g[r][c] === g[r][c + 1] && g[r][c] === g[r][c + 2]) return true;
+
+    for (let c = 0; c < COLS; c++)
+      for (let r = 0; r < ROWS - 2; r++)
+        if (g[r][c] >= 0 && g[r][c] === g[r + 1][c] && g[r][c] === g[r + 2][c]) return true;
+
+    for (let r = 0; r < ROWS - 1; r++)
+      for (let c = 0; c < COLS - 1; c++) {
+        const a = g[r][c];
+        if (a >= 0 && a === g[r][c + 1] && a === g[r + 1][c] && a === g[r + 1][c + 1]) return true;
+      }
+    return false;
+  }
+
+  function gridHasMove(g) {
+    const t = (r1, c1, r2, c2) => {
+      const tmp = g[r1][c1];
+      g[r1][c1] = g[r2][c2];
+      g[r2][c2] = tmp;
+    };
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (c + 1 < COLS) {
+          t(r, c, r, c + 1);
+          const ok = gridHasMatch(g);
+          t(r, c, r, c + 1);
+          if (ok) return true;
+        }
+        if (r + 1 < ROWS) {
+          t(r, c, r + 1, c);
+          const ok = gridHasMatch(g);
+          t(r, c, r + 1, c);
+          if (ok) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  async function ensurePlayable() {
+    const g = board.map(row => row.map(t => (t ? t.color : -1)));
+    if (gridHasMove(g)) return;
+
+    toast('没有可消除的组合，洗牌中…');
+    await sleep(750);
+
+    const flat = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) flat.push(board[r][c].color);
+
+    let grid, tries = 0;
+    do {
+      for (let i = flat.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [flat[i], flat[j]] = [flat[j], flat[i]];
+      }
+      grid = [];
+      let k = 0;
+      for (let r = 0; r < ROWS; r++) {
+        grid[r] = [];
+        for (let c = 0; c < COLS; c++) grid[r][c] = flat[k++];
+      }
+      tries++;
+    } while (tries < 400 && (gridHasMatch(grid) || !gridHasMove(grid)));
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = board[r][c];
+        t.color = grid[r][c];
+        applyColor(t.el, t.color);
+        t.el.classList.remove('appear');
+        void t.el.offsetWidth;
+        t.el.classList.add('appear');
+      }
+    }
+    await sleep(420);
+  }
+
+  /* ==================== 初始化 ==================== */
+
+  function newGame() {
+    score = 0;
+    selected = null;
+    busy = false;
+    boardEl.innerHTML = '';
+    board = [];
+
+    // 生成初始盘面（保证没有现成的三连且有解）
+    let colors;
+    let tries = 0;
+    do {
+      colors = [];
+      for (let r = 0; r < ROWS; r++) {
+        colors[r] = [];
+        for (let c = 0; c < COLS; c++) {
+          let col, guard = 0;
+          do {
+            col = randColor();
+            guard++;
+          } while (guard < 100 && (
+            (c >= 2 && colors[r][c - 1] === col && colors[r][c - 2] === col) ||
+            (r >= 2 && colors[r - 1][c] === col && colors[r - 2][c] === col)
+          ));
+          colors[r][c] = col;
+        }
+      }
+      tries++;
+    } while (tries < 100 && !gridHasMove(colors));
+
+    // 建立 DOM
+    for (let r = 0; r < ROWS; r++) {
+      board[r] = [];
+      for (let c = 0; c < COLS; c++) {
+        const t = createTile(r, c, colors[r][c]);
+        t.el.classList.add('appear');
+        t.el.style.animationDelay = ((r + c) * 14) + 'ms';
+        board[r][c] = t;
+      }
+    }
+
+    updateScore();
+  }
+
+  document.getElementById('restart').addEventListener('click', () => {
+    if (busy) return;
+    newGame();
+  });
+
+  bestEl.textContent = best;
+  newGame();
+})();
+</script>
+</body>
+</html>

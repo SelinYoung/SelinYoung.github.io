@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>贪吃蛇</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { overscroll-behavior: none; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+    background: radial-gradient(circle at 50% 0%, #1b2735, #090a0f 70%);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #e6edf3;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hud {
+    width: min(400px, 88vw, 58dvh);
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: #8b98a5;
+  }
+  .hud b { color: #4ade80; font-size: 16px; }
+  .wrap { position: relative; }
+  canvas {
+    display: block;
+    width: min(400px, 88vw, 58dvh);
+    height: auto;
+    border-radius: 12px;
+    background: #0f1720;
+    box-shadow: 0 0 0 1px rgba(74,222,128,.25), 0 12px 40px rgba(0,0,0,.6);
+    touch-action: none;          /* 关键：禁止浏览器接管触摸手势 */
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    border-radius: 12px;
+    background: rgba(9,10,15,.78);
+    backdrop-filter: blur(3px);
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { margin: 0; font-size: 26px; }
+  .overlay p { margin: 0; font-size: 14px; color: #8b98a5; }
+  .btn {
+    margin-top: 6px;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    background: #22c55e;
+    color: #04140a;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(.97); }
+
+  /* ===== 触屏方向键（默认隐藏，检测到触屏设备才显示） ===== */
+  .controls {
+    display: none;
+    grid-template-columns: repeat(3, 58px);
+    grid-template-rows: repeat(3, 58px);
+    gap: 8px;
+    touch-action: none;
+  }
+  body.has-touch .controls { display: grid; }
+
+  .pad {
+    border: none;
+    border-radius: 14px;
+    background: rgba(74,222,128,.14);
+    color: #4ade80;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    transition: background .1s, transform .08s;
+  }
+  .pad:active { background: rgba(74,222,128,.32); transform: scale(.93); }
+  .pad.up    { grid-area: 1 / 2; }
+  .pad.left  { grid-area: 2 / 1; }
+  .pad.right { grid-area: 2 / 3; }
+  .pad.down  { grid-area: 3 / 2; }
+  .pad.mid {
+    grid-area: 2 / 2;
+    background: rgba(255,255,255,.06);
+    color: #8b98a5;
+    font-size: 16px;
+  }
+  .pad.mid:active { background: rgba(255,255,255,.15); }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <div>分数 <b id="score">0</b></div>
+  <div>最高 <b id="best">0</b></div>
+</div>
+
+<div class="wrap">
+  <canvas id="game"></canvas>
+  <div class="overlay" id="overlay">
+    <h2 id="ovTitle">准备开始</h2>
+    <p id="ovTip">方向键 / WASD / 滑动屏幕控制 · 空格暂停</p>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+</div>
+
+<!-- 触屏方向键 -->
+<div class="controls" id="controls">
+  <button class="pad up"    data-dir="up">▲</button>
+  <button class="pad left"  data-dir="left">◀</button>
+  <button class="pad mid"   id="pauseBtn">⏸</button>
+  <button class="pad right" data-dir="right">▶</button>
+  <button class="pad down"  data-dir="down">▼</button>
+</div>
+
+<!--
+
+1、键盘方向键或WASD控制蛇的移动，吃到红色食物加10分，蛇身会变长，速度也会逐渐加快。撞到墙壁或自己的身体则游戏结束，最高分会自动保存到浏览器。
+
+2、屏幕方向键：在触屏设备上，游戏画布下方会出现十字方向键和中间的暂停键。手指按下方向键会立刻触发转向，响应速度比点击快很多。
+
+3、画布滑动：直接在游戏画布上滑动也能控制方向。代码会检测滑动距离和方向，而且手指不抬起也能连续滑出不同方向，实现快速连续转向。
+
+4、按键统一入口：所有输入都通过 inputDir() 处理。在准备或暂停状态下按方向键也能直接开始或恢复游戏，暂停状态下按方向键同样能继续游戏并转向。
+
+5、触屏设备检测是自动的，只有匹配到触摸屏时才会显示方向键，桌面端仍然保留原来的键盘操作。您可以在 CSS 里调整方向键大小和间距，也可以修改 SWIPE_MIN 变量来改变滑动灵敏度。
+
+-->
+
+<script>
+(() => {
+  'use strict';
+
+  /* ========== 1. 基础配置 ========== */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const CELL = 20;
+  const COLS = 20;
+  const ROWS = 20;
+  canvas.width  = COLS * CELL;
+  canvas.height = ROWS * CELL;
+
+  const BASE_SPEED = 320;
+  const MIN_SPEED  = 65;
+
+  const $score   = document.getElementById('score');
+  const $best    = document.getElementById('best');
+  const $overlay = document.getElementById('overlay');
+  const $ovTitle = document.getElementById('ovTitle');
+  const $ovTip   = document.getElementById('ovTip');
+  const $startBtn= document.getElementById('startBtn');
+  const $pauseBtn= document.getElementById('pauseBtn');
+
+  /* ========== 2. 游戏状态 ========== */
+  let snake, dir, dirQueue, food, score, stepMs, acc, lastTime;
+  let state = 'ready';
+
+  let best = Number(localStorage.getItem('snake_best') || 0);
+  $best.textContent = best;
+
+  /* ========== 3. 初始化 / 重开 ========== */
+  function reset() {
+    snake = [{x: 10, y: 10}, {x: 9, y: 10}, {x: 8, y: 10}];
+    dir = {x: 1, y: 0};
+    dirQueue = [];
+    score = 0;
+    stepMs = BASE_SPEED;
+    acc = 0;
+    lastTime = 0;
+    $score.textContent = 0;
+    spawnFood();
+  }
+
+  /* ========== 4. 生成食物 ========== */
+  function spawnFood() {
+    const empty = [];
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (!snake.some(s => s.x === x && s.y === y)) empty.push({x, y});
+      }
+    }
+    if (empty.length === 0) {
+      state = 'over';
+      showOverlay('🏆 通关！', `完美得分 ${score}`, '再来一局');
+      return;
+    }
+    food = empty[Math.floor(Math.random() * empty.length)];
+  }
+
+  /* ========== 5. 方向输入（带缓冲，防误判） ========== */
+  function setDir(nd) {
+    if (state !== 'playing') return;
+    const last = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+    if (nd.x === -last.x && nd.y === -last.y) return;
+    if (nd.x === last.x && nd.y === last.y) return;
+    if (dirQueue.length >= 2) return;
+    dirQueue.push(nd);
+  }
+
+  /* 统一的方向输入入口：未开局时按下方向键可直接开始 */
+  function inputDir(nd) {
+    if (state === 'ready') {
+      start();
+    } else if (state === 'paused') {
+      state = 'playing';
+      hideOverlay();
+    }
+    if (state !== 'playing') return;
+    setDir(nd);
+  }
+
+  /* ========== 6. 走一步 ========== */
+  function step() {
+    if (dirQueue.length) dir = dirQueue.shift();
+
+    const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+      return endGame();
+    }
+
+    const willGrow = head.x === food.x && head.y === food.y;
+    const body = willGrow ? snake : snake.slice(0, -1);
+    if (body.some(s => s.x === head.x && s.y === head.y)) {
+      return endGame();
+    }
+
+    snake.unshift(head);
+
+    if (willGrow) {
+      score += 10;
+      $score.textContent = score;
+      stepMs = Math.max(MIN_SPEED, stepMs - 2);
+      spawnFood();
+    } else {
+      snake.pop();
+    }
+  }
+
+  /* ========== 7. 结束 / 暂停 ========== */
+  function endGame() {
+    state = 'over';
+    if (score > best) {
+      best = score;
+      localStorage.setItem('snake_best', best);
+      $best.textContent = best;
+    }
+    showOverlay('游戏结束', `本局得分 ${score} · 按回车重开`, '再来一局');
+  }
+
+  function start() {
+    reset();
+    state = 'playing';
+    hideOverlay();
+  }
+
+  function togglePause() {
+    if (state === 'playing') {
+      state = 'paused';
+      showOverlay('已暂停', '按空格或点击继续', '继续');
+    } else if (state === 'paused') {
+      state = 'playing';
+      hideOverlay();
+    } else if (state === 'ready' || state === 'over') {
+      start();
+    }
+  }
+
+  function showOverlay(title, tip, btn) {
+    $ovTitle.textContent = title;
+    $ovTip.textContent = tip;
+    $startBtn.textContent = btn;
+    $overlay.classList.remove('hidden');
+  }
+  function hideOverlay() {
+    $overlay.classList.add('hidden');
+  }
+
+  /* ========== 8. 渲染 ========== */
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y,     x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x,     y + h, r);
+    ctx.arcTo(x,     y + h, x,     y,     r);
+    ctx.arcTo(x,     y,     x + w, y,     r);
+    ctx.closePath();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.025)';
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if ((x + y) % 2 === 0) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+
+    if (food) {
+      const cx = food.x * CELL + CELL / 2;
+      const cy = food.y * CELL + CELL / 2;
+      ctx.fillStyle = '#ef4444';
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(cx, cy, CELL * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    const len = snake.length;
+    snake.forEach((seg, i) => {
+      const t = len > 1 ? i / (len - 1) : 0;
+      ctx.fillStyle = i === 0
+        ? '#4ade80'
+        : `hsl(${145 - t * 25}, 62%, ${52 - t * 16}%)`;
+      roundRect(seg.x * CELL + 1, seg.y * CELL + 1, CELL - 2, CELL - 2, i === 0 ? 6 : 4);
+      ctx.fill();
+    });
+
+    const head = snake[0];
+    const hx = head.x * CELL, hy = head.y * CELL;
+    const p = CELL * 0.28;
+    const o = CELL * 0.30;
+    let e1, e2;
+    if (dir.x === 1)       { e1 = [hx + CELL - p, hy + o];        e2 = [hx + CELL - p, hy + CELL - o]; }
+    else if (dir.x === -1) { e1 = [hx + p,        hy + o];        e2 = [hx + p,        hy + CELL - o]; }
+    else if (dir.y === -1) { e1 = [hx + o,        hy + p];        e2 = [hx + CELL - o, hy + p]; }
+    else                   { e1 = [hx + o,        hy + CELL - p]; e2 = [hx + CELL - o, hy + CELL - p]; }
+
+    ctx.fillStyle = '#04140a';
+    [e1, e2].forEach(([ex, ey]) => {
+      ctx.beginPath();
+      ctx.arc(ex, ey, CELL * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  /* ========== 9. 主循环 ========== */
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const delta = Math.min(now - lastTime, 200);
+    lastTime = now;
+
+    if (state === 'playing') {
+      acc += delta;
+      while (acc >= stepMs) {
+        acc -= stepMs;
+        step();
+        if (state !== 'playing') break;
+      }
+    }
+
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ========== 10. 键盘输入 ========== */
+  const KEYMAP = {
+    ArrowUp:    {x: 0, y: -1}, ArrowDown:  {x: 0, y: 1},
+    ArrowLeft:  {x: -1, y: 0}, ArrowRight: {x: 1, y: 0},
+    w: {x: 0, y: -1}, s: {x: 0, y: 1}, a: {x: -1, y: 0}, d: {x: 1, y: 0}
+  };
+
+  document.addEventListener('keydown', e => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+
+    if (k === ' ' || k === 'Spacebar') {
+      e.preventDefault();
+      if (state === 'playing' || state === 'paused') togglePause();
+      else if (state === 'ready' || state === 'over') start();
+      return;
+    }
+    if (k === 'Enter' && (state === 'ready' || state === 'over')) {
+      start();
+      return;
+    }
+    const d = KEYMAP[k];
+    if (d) {
+      e.preventDefault();
+      inputDir(d);
+    }
+  });
+
+  /* ========== 11. 触屏方向键 ========== */
+  const DIRS = {
+    up:    {x: 0,  y: -1},
+    down:  {x: 0,  y: 1},
+    left:  {x: -1, y: 0},
+    right: {x: 1,  y: 0}
+  };
+
+  document.querySelectorAll('[data-dir]').forEach(btn => {
+    // 用 pointerdown：手指按下立刻响应，比 click 快约 100~300ms
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();                    // 阻止后续 click / 页面滚动
+      inputDir(DIRS[btn.dataset.dir]);
+    });
+    // 长按不弹出系统菜单
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  // 触屏暂停 / 继续按钮
+  $pauseBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    togglePause();
+  });
+  $pauseBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* ========== 12. 画布滑动控制（可连续滑） ========== */
+  const SWIPE_MIN = 20;   // 滑动触发阈值（px）
+  let anchor = null;
+
+  canvas.addEventListener('touchstart', e => {
+    const t = e.changedTouches[0];
+    anchor = {x: t.clientX, y: t.clientY};
+    e.preventDefault();
+  }, {passive: false});
+
+  canvas.addEventListener('touchmove', e => {
+    if (!anchor) return;
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    const dx = t.clientX - anchor.x;
+    const dy = t.clientY - anchor.y;
+    if (Math.hypot(dx, dy) < SWIPE_MIN) return;
+
+    if (Math.abs(dx) > Math.abs(dy)) inputDir({x: dx > 0 ? 1 : -1, y: 0});
+    else                             inputDir({x: 0, y: dy > 0 ? 1 : -1});
+
+    // 重置锚点：手指不抬起也能继续滑下一段，实现连续转向
+    anchor = {x: t.clientX, y: t.clientY};
+  }, {passive: false});
+
+  canvas.addEventListener('touchend',    () => { anchor = null; }, {passive: true});
+  canvas.addEventListener('touchcancel', () => { anchor = null; }, {passive: true});
+
+  /* ========== 13. 开始按钮 & 触屏设备检测 ========== */
+  $startBtn.addEventListener('click', () => {
+    if (state === 'paused') { state = 'playing'; hideOverlay(); }
+    else start();
+  });
+
+  const isTouch = matchMedia('(pointer: coarse)').matches
+               || 'ontouchstart' in window
+               || navigator.maxTouchPoints > 0;
+  if (isTouch) {
+    document.body.classList.add('has-touch');   // 显示屏幕方向键
+    $ovTip.textContent = '滑动屏幕或点击方向键控制 · 中间按钮暂停';
+  }
+
+  /* ========== 14. 启动 ========== */
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

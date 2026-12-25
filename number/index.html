@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2048 · 5×5</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: #faf8ef;
+    color: #776e65;
+    font-family: "Clear Sans", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ================= 布局 ================= */
+  .game {
+    --gap: 10px;
+    --board: min(92vw, 480px, 78vh);
+    --cell: calc((var(--board) - 6 * var(--gap)) / 5);
+
+    width: var(--board);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  @media (max-width: 420px) {
+    .game { --gap: 7px; }
+  }
+
+  /* ================= 头部 ================= */
+  .head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(26px, 8vw, 40px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1;
+  }
+
+  h1 .sub {
+    font-size: .42em;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #bbada0;
+    vertical-align: super;
+    margin-left: 3px;
+  }
+
+  .scores { display: flex; gap: 8px; }
+
+  .score-box {
+    background: #bbada0;
+    color: #f9f6f2;
+    border-radius: 7px;
+    padding: 6px 12px 7px;
+    min-width: 72px;
+    text-align: center;
+  }
+
+  .score-box .label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #eee4da;
+    margin-bottom: 1px;
+  }
+
+  .score-box .val {
+    display: block;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  /* ================= 棋盘 ================= */
+  .board {
+    position: relative;
+    width: var(--board);
+    height: var(--board);
+    padding: var(--gap);
+    background: #bbada0;
+    border-radius: 10px;
+    touch-action: none;
+  }
+
+  /* 背景格 & 方块共用的定位规则 */
+  .cell,
+  .tile {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--cell);
+    height: var(--cell);
+    transform: translate(
+      calc(var(--gap) + var(--c) * (var(--cell) + var(--gap))),
+      calc(var(--gap) + var(--r) * (var(--cell) + var(--gap)))
+    );
+  }
+
+  .cell {
+    background: rgba(238, 228, 218, .35);
+    border-radius: 6px;
+  }
+
+  .tiles {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .tile {
+    transition: transform 120ms ease-in-out;
+    will-change: transform;
+  }
+
+  .tile-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--bg, #eee4da);
+    color: var(--fg, #776e65);
+    font-size: calc(var(--cell) * .44);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.5px;
+  }
+
+  /* 数字越长字号越小 */
+  .tile-inner[data-len="3"] { font-size: calc(var(--cell) * .36); }
+  .tile-inner[data-len="4"] { font-size: calc(var(--cell) * .28); }
+  .tile-inner[data-len="5"] { font-size: calc(var(--cell) * .23); }
+
+  /* 新方块出现 */
+  @keyframes tile-appear {
+    from { transform: scale(0);   opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  .tile.new .tile-inner {
+    animation: tile-appear 160ms ease-out;
+  }
+
+  /* 合并弹跳 */
+  @keyframes tile-pop {
+    0%   { transform: scale(1); }
+    45%  { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  .tile.merged .tile-inner {
+    animation: tile-pop 190ms ease-in-out;
+  }
+
+  /* 被合并掉的方块淡出 */
+  .tile.removing .tile-inner {
+    opacity: 0;
+    transition: opacity 110ms linear;
+  }
+
+  /* ================= 遮罩 ================= */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    border-radius: 10px;
+    background: rgba(250, 248, 239, .82);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  .overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay .title {
+    font-size: clamp(22px, 6vw, 32px);
+    font-weight: 800;
+  }
+
+  /* ================= 按钮 & 提示 ================= */
+  .btn {
+    border: none;
+    cursor: pointer;
+    background: #8f7a66;
+    color: #f9f6f2;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 10px 20px;
+    border-radius: 7px;
+    transition: background 140ms;
+  }
+  .btn:hover  { background: #9f8b77; }
+  .btn:active { transform: translateY(1px); }
+
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #a29a90;
+  }
+  .hint b { color: #8f7a66; }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <div class="head">
+    <h1>2048<span class="sub">5×5</span></h1>
+    <div class="scores">
+      <div class="score-box">
+        <span class="label">分数</span>
+        <span class="val" id="score">0</span>
+      </div>
+      <div class="score-box">
+        <span class="label">最高</span>
+        <span class="val" id="best">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="board" id="board">
+    <div class="tiles" id="tiles"></div>
+    <div class="overlay" id="overlay">
+      <div class="title" id="overlay-title">游戏结束</div>
+      <button class="btn" id="overlay-btn">再来一局</button>
+    </div>
+  </div>
+
+  <div class="foot">
+    <p class="hint">用 <b>方向键</b> / <b>WASD</b> 或 <b>滑动</b> 移动，相同数字合并</p>
+    <button class="btn" id="new-game">新游戏</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================= 常量 ======================= */
+  const SIZE = 5;
+
+  const COLORS = {
+    2:    ['#eee4da', '#776e65'],
+    4:    ['#ede0c8', '#776e65'],
+    8:    ['#f2b179', '#f9f6f2'],
+    16:   ['#f59563', '#f9f6f2'],
+    32:   ['#f67c5f', '#f9f6f2'],
+    64:   ['#f65e3b', '#f9f6f2'],
+    128:  ['#edcf72', '#f9f6f2'],
+    256:  ['#edcc61', '#f9f6f2'],
+    512:  ['#edc850', '#f9f6f2'],
+    1024: ['#edc53f', '#f9f6f2'],
+    2048: ['#edc22e', '#f9f6f2']
+  };
+  const FALLBACK = ['#3c3a32', '#f9f6f2'];
+
+  const VECTORS = {
+    left:  [0, -1],
+    right: [0,  1],
+    up:   [-1,  0],
+    down: [ 1,  0]
+  };
+
+  /* ======================= DOM ======================= */
+  const boardEl      = document.getElementById('board');
+  const tilesEl      = document.getElementById('tiles');
+  const scoreEl      = document.getElementById('score');
+  const bestEl       = document.getElementById('best');
+  const overlayEl    = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayBtn   = document.getElementById('overlay-btn');
+  const newGameBtn   = document.getElementById('new-game');
+
+  /* ======================= 状态 ======================= */
+  let grid     = [];
+  let score    = 0;
+  let best     = 0;
+  let gameOver = false;
+  let locked   = false;
+
+  try {
+    best = parseInt(localStorage.getItem('best-2048-5x5'), 10) || 0;
+  } catch (e) { best = 0; }
+
+  /* ======================= 工具函数 ======================= */
+  function colorFor(v) {
+    return COLORS[v] || FALLBACK;
+  }
+
+  function buildCells() {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.style.setProperty('--r', r);
+        cell.style.setProperty('--c', c);
+        boardEl.insertBefore(cell, tilesEl);
+      }
+    }
+  }
+
+  function placeTile(tile, r, c) {
+    tile.row = r;
+    tile.col = c;
+    tile.el.style.setProperty('--r', r);
+    tile.el.style.setProperty('--c', c);
+  }
+
+  function setTileValue(tile, value) {
+    tile.value = value;
+    tile.inner.textContent = value;
+    const [bg, fg] = colorFor(value);
+    tile.inner.style.setProperty('--bg', bg);
+    tile.inner.style.setProperty('--fg', fg);
+    tile.inner.dataset.len = String(value).length;
+  }
+
+  function createTile(value, r, c, isNew) {
+    const el = document.createElement('div');
+    el.className = 'tile' + (isNew ? ' new' : '');
+
+    const inner = document.createElement('div');
+    inner.className = 'tile-inner';
+    el.appendChild(inner);
+
+    const tile = { el, inner, value, row: r, col: c };
+    setTileValue(tile, value);
+    placeTile(tile, r, c);   // 先定位，再插入 → 新方块直接出现在正确位置
+    tilesEl.appendChild(el);
+    grid[r][c] = tile;
+
+    if (isNew) {
+      setTimeout(() => el.classList.remove('new'), 180);
+    }
+    return tile;
+  }
+
+  function addRandomTile() {
+    const empty = [];
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++)
+        if (!grid[r][c]) empty.push([r, c]);
+
+    if (!empty.length) return false;
+
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+    createTile(Math.random() < 0.9 ? 2 : 4, r, c, true);
+    return true;
+  }
+
+  function updateScore() {
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      bestEl.textContent = best;
+      try { localStorage.setItem('best-2048-5x5', String(best)); } catch (e) {}
+    }
+  }
+
+  function checkGameOver() {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const t = grid[r][c];
+        if (!t) return;                                  // 还有空格
+        if (c + 1 < SIZE && grid[r][c + 1] && grid[r][c + 1].value === t.value) return;
+        if (r + 1 < SIZE && grid[r + 1][c] && grid[r + 1][c].value === t.value) return;
+      }
+    }
+    gameOver = true;
+    overlayTitle.textContent = '游戏结束';
+    overlayEl.classList.add('show');
+  }
+
+  /* ======================= 核心：移动 ======================= */
+  function move(dir) {
+    if (locked || gameOver) return;
+
+    const vec = VECTORS[dir];
+    if (!vec) return;
+
+    const dr = vec[0], dc = vec[1];
+    const horizontal = dr === 0;
+    const reverse = (dir === 'right' || dir === 'down');
+    let moved = false;
+
+    for (let i = 0; i < SIZE; i++) {
+      /* 按移动方向排好顺序的一整行 / 一整列 */
+      const coords = [];
+      for (let j = 0; j < SIZE; j++) {
+        const k = reverse ? SIZE - 1 - j : j;
+        coords.push(horizontal ? [i, k] : [k, i]);
+      }
+
+      const line = [];
+      for (const [r, c] of coords) {
+        if (grid[r][c]) line.push(grid[r][c]);
+      }
+      if (!line.length) continue;
+
+      /* 相邻同值合并 */
+      const groups = [];
+      let idx = 0;
+      while (idx < line.length) {
+        const cur = line[idx];
+        const nxt = line[idx + 1];
+        if (nxt && nxt.value === cur.value) {
+          groups.push({ keep: cur, remove: nxt, value: cur.value * 2 });
+          idx += 2;
+        } else {
+          groups.push({ keep: cur, remove: null, value: cur.value });
+          idx += 1;
+        }
+      }
+
+      /* 清空本行/列，再重新落位 */
+      for (const [r, c] of coords) grid[r][c] = null;
+
+      groups.forEach((g, k) => {
+        const [r, c] = coords[k];
+        const keep = g.keep;
+
+        if (keep.row !== r || keep.col !== c) moved = true;
+        placeTile(keep, r, c);
+        grid[r][c] = keep;
+
+        if (g.remove) {
+          moved = true;
+          score += g.value;
+
+          /* 被合并的方块滑过去后淡出 */
+          const rem = g.remove;
+          placeTile(rem, r, c);
+          rem.el.classList.add('removing');
+          setTimeout(() => rem.el.remove(), 140);
+
+          /* 保留的方块更新数值并弹跳 */
+          setTileValue(keep, g.value);
+          keep.el.classList.remove('merged');
+          void keep.el.offsetWidth;   // 强制回流以重启动画
+          keep.el.classList.add('merged');
+          setTimeout(() => keep.el.classList.remove('merged'), 210);
+        }
+      });
+    }
+
+    if (!moved) return;
+
+    updateScore();
+
+    /* 短暂锁定，等动画结束再生成新方块 */
+    locked = true;
+    setTimeout(function () {
+      addRandomTile();
+      locked = false;
+      checkGameOver();
+    }, 130);
+  }
+
+  /* ======================= 初始化 ======================= */
+  function init() {
+    grid = Array.from({ length: SIZE }, () => new Array(SIZE).fill(null));
+    score = 0;
+    gameOver = false;
+    locked = false;
+
+    tilesEl.innerHTML = '';
+    overlayEl.classList.remove('show');
+    scoreEl.textContent = '0';
+    bestEl.textContent = best;
+
+    addRandomTile();
+    addRandomTile();
+  }
+
+  /* ======================= 输入 ======================= */
+  const KEY_MAP = {
+    ArrowLeft: 'left',  ArrowRight: 'right', ArrowUp: 'up',  ArrowDown: 'down',
+    a: 'left', d: 'right', w: 'up', s: 'down',
+    A: 'left', D: 'right', W: 'up', S: 'down'
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const dir = KEY_MAP[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    move(dir);
+  });
+
+  /* 触摸滑动 */
+  let touchStart = null;
+
+  boardEl.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+
+  boardEl.addEventListener('touchend', function (e) {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
+    touchStart = null;
+
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      move(dx > 0 ? 'right' : 'left');
+    } else {
+      move(dy > 0 ? 'down' : 'up');
+    }
+  }, { passive: true });
+
+  /* 按钮 */
+  newGameBtn.addEventListener('click', init);
+  overlayBtn.addEventListener('click', init);
+
+  /* ======================= 启动 ======================= */
+  buildCells();
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日历</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .calendar {
+    width: 360px;
+    max-width: 100%;
+    background: #fff;
+    border-radius: 24px;
+    padding: 22px 20px 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .08);
+    user-select: none;
+  }
+
+  /* ---------- 头部 ---------- */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .title {
+    font-size: 19px;
+    font-weight: 600;
+    color: #1f2937;
+    letter-spacing: .5px;
+  }
+  .nav { display: flex; gap: 6px; }
+  .nav button {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: #f3f4f6;
+    border-radius: 10px;
+    cursor: pointer;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .18s, color .18s, transform .12s;
+  }
+  .nav button:hover { background: #e5e7eb; color: #374151; transform: translateY(-1px); }
+  .nav button:active { transform: scale(.94); }
+  .nav svg { width: 16px; height: 16px; }
+
+  /* ---------- 星期 ---------- */
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 6px;
+  }
+  .weekdays span {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: #9ca3af;
+    padding: 4px 0;
+  }
+  .weekdays span.weekend { color: #f472b6; }
+
+  /* ---------- 日期网格 ---------- */
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .day {
+    aspect-ratio: 1;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    color: #374151;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: background .18s, color .18s, transform .12s;
+  }
+  .day:not(.selected):hover { background: #eef2ff; }
+  .day:active { transform: scale(.9); }
+
+  .day.other   { color: #d1d5db; }
+  .day.weekend { color: #f472b6; }
+  .day.other.weekend { color: #f3d1de; }
+
+  /* 今天 */
+  .day.today { font-weight: 700; color: #6366f1; }
+  .day.today::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #6366f1;
+  }
+
+  /* 选中 */
+  .day.selected {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff !important;
+    font-weight: 600;
+    box-shadow: 0 6px 14px rgba(102, 126, 234, .45);
+  }
+  .day.selected::after { display: none; }
+
+  /* ---------- 底部 ---------- */
+  .footer {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #f1f2f6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #6b7280;
+  }
+  .footer .info { display: flex; align-items: center; gap: 6px; }
+  .footer .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    flex: 0 0 auto;
+  }
+  #todayBtn {
+    border: none;
+    background: #f3f4f6;
+    color: #4b5563;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .18s, color .18s;
+  }
+  #todayBtn:hover { background: #e0e7ff; color: #4f46e5; }
+
+  /* ---------- 切换动画 ---------- */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .days.anim { animation: fadeIn .28s ease both; }
+</style>
+</head>
+<body>
+
+<div class="calendar">
+  <div class="header">
+    <div class="title" id="title"></div>
+    <div class="nav">
+      <button id="prev" aria-label="上个月">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button id="next" aria-label="下个月">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="weekdays">
+    <span class="weekend">日</span>
+    <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span>
+    <span class="weekend">六</span>
+  </div>
+
+  <div class="days" id="days"></div>
+
+  <div class="footer">
+    <div class="info"><i class="dot"></i><span id="info"></span></div>
+    <button id="todayBtn">回到今天</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+
+  const titleEl = document.getElementById('title');
+  const daysEl  = document.getElementById('days');
+  const infoEl  = document.getElementById('info');
+
+  const view = { y: 0, m: 0 };   // 当前显示的年月
+  let selected = null;            // 选中的日期
+
+  /* 返回今天 0 点的时间戳，方便比较 */
+  const todayStamp = () => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+
+  /* ---------- 渲染 ---------- */
+  function render() {
+    titleEl.textContent = `${view.y}年${view.m + 1}月`;
+
+    const firstWeekday = new Date(view.y, view.m, 1).getDay();
+    // 从本月 1 号往前推到所在周的周日
+    const start = new Date(view.y, view.m, 1 - firstWeekday);
+    const todayTs = todayStamp();
+
+    daysEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+
+    // 固定 6 行 × 7 列 = 42 格，高度稳定不跳动
+    for (let i = 0; i < 42; i++) {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const ts = date.getTime();
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day';
+      btn.textContent = date.getDate();
+
+      if (date.getMonth() !== view.m) btn.classList.add('other');
+      if (date.getDay() === 0 || date.getDay() === 6) btn.classList.add('weekend');
+      if (ts === todayTs) btn.classList.add('today');
+      if (ts === selected) btn.classList.add('selected');
+
+      btn.addEventListener('click', () => {
+        selected = ts;
+        view.y = date.getFullYear();
+        view.m = date.getMonth();
+        render();
+      });
+
+      frag.appendChild(btn);
+    }
+
+    daysEl.appendChild(frag);
+
+    // 重新触发淡入动画
+    daysEl.classList.remove('anim');
+    void daysEl.offsetWidth;
+    daysEl.classList.add('anim');
+
+    // 底部信息
+    const d = new Date(selected);
+    infoEl.textContent =
+      `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${WEEK[d.getDay()]}`;
+  }
+
+  /* ---------- 事件 ---------- */
+  function goToday() {
+    const d = new Date();
+    view.y = d.getFullYear();
+    view.m = d.getMonth();
+    selected = todayStamp();
+    render();
+  }
+
+  document.getElementById('prev').addEventListener('click', () => {
+    view.m--;
+    if (view.m < 0) { view.m = 11; view.y--; }
+    render();
+  });
+
+  document.getElementById('next').addEventListener('click', () => {
+    view.m++;
+    if (view.m > 11) { view.m = 0; view.y++; }
+    render();
+  });
+
+  document.getElementById('todayBtn').addEventListener('click', goToday);
+
+  // 键盘 ← → 翻月
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft')  document.getElementById('prev').click();
+    if (e.key === 'ArrowRight') document.getElementById('next').click();
+  });
+
+  /* ---------- 初始化 ---------- */
+  goToday();
+})();
+</script>
+</body>
+</html>

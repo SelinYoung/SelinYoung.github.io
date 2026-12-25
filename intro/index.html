@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网站简介 · Selin's Home</title>
+  <link rel="icon" href="../ico/favicon.ico">
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --card: #ffffff;
+      --text: #1f2430;
+      --muted: #8b93a7;
+      --accent: #4f7cff;
+      --border: #EFBEB9;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171f;
+        --card: #1c2029;
+        --text: #e8ebf2;
+        --muted: #8b93a7;
+        --border: #566074;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+      padding: 40px 24px;
+    }
+
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 36px 40px;
+    }
+
+    .back {
+      display: inline-block;
+      font-size: 13px;
+      color: var(--accent);
+      text-decoration: none;
+      margin-bottom: 20px;
+    }
+
+    .back:hover {
+      text-decoration: underline;
+    }
+
+    h1 {
+      font-size: 26px;
+      margin: 0 0 24px;
+      letter-spacing: .5px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 12px;
+      color: var(--accent);
+    }
+
+    p {
+      margin: 10px 0;
+    }
+
+    ul,
+    ol {
+      padding-left: 24px;
+      margin: 10px 0;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+
+    li>ul {
+      margin: 6px 0;
+    }
+
+    code {
+      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: .9em;
+      background: rgba(127, 127, 127, .14);
+      padding: 2px 5px;
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    strong {
+      font-weight: 600;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .wrap {
+        padding: 24px 20px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <a class="back" href="./">← 返回导航首页</a>
+
+    <h1>Selin's Home · 欣菻之家</h1>
+    <h2>简介</h2>
+    <p>「欣菻虫洞 · 网址导航」是 Selin 的个人主页与工具导航站：以纯静态网页汇聚自建小工具、网页小游戏、NAS / 软件站入口以及常用在线资源，打开一个页面即可快速直达所有常用服务。</p>
+    <h2>站点概况</h2>
+    <ul>
+      <li><strong>站点名称</strong>：Selin's Home / 欣菻虫洞 · 网址导航（横幅标识：「Selin 的个人主页」）</li>
+      <li><strong>部署方式</strong>：部署方式为<code>静态仓库</code>托管，用户通过 HTTPS 提供访问，使用浏览器访问。</li>
+      <li><strong>技术形态</strong>：零后端、零数据库的纯静态站点（HTML + CSS + 原生 JavaScript），无需构建。</li>
+      <li><strong>本地启动</strong>：可交由 IIS 托管（<code>web.config</code> 启用目录浏览并指定 <code>index.html</code> 为默认文档），也可运行
+        <code>startLocal.bat</code> 本地起服，仅限同网段局域网使用。
+      </li>
+      <li><strong>公网启动</strong>：可交由 Github 托管（建公开仓库，git push 到 main，Pages 选 main 根目录即上线），面向全球用户和接口，无防火墙下可直接访问。</li>
+      <li><strong>页面体验</strong>：顶部通栏 Logo、卡片式自适应网格、输入即筛选的实时搜索（匹配名称、描述与链接）、跟随系统的浅色/深色主题、条目统一在新标签页打开。</li>
+    </ul>
+    <h2>内容板块</h2>
+    <p>首页目前共收录导航条目包含站内自建应用和外部站点，大致分为四类：</p>
+    <ol>
+      <li><strong>自建实用工具</strong>：大屏时钟、大屏日历、大屏计时器、在线音乐播放器、电子琴、指南针、陀螺仪、分贝仪、广告灯牌、温湿度计、图片横向展示、潮剧曲目单（支持按曲名/索引号搜索）；以及一组基于
+        WebRTC / RTCDataChannel 的局域网音视频实验——原始流麦克风、Opus 压缩流麦克风、双向音频通话、实时视频监控与实时音视频监控。</li>
+      <li><strong>网页小游戏</strong>：汉诺塔、消消乐、贪吃蛇、2048、俄罗斯方块、重力迷宫球。</li>
+      <li><strong>个人服务入口</strong>：YuanNAS 文件站（Synology NAS 外网入口）、Selin 软件站（安卓小工具与 APK 分发）。</li>
+      <li>
+        <strong>外部数据库</strong>：潮汕文化资源（潮州音字典、潮汕方言白话字辞典、掷筊）、高校开源镜像站（清华、兰州大学、南京大学）、标准与专利检索（国家标准全文公开、Patent9、中美欧专利下载）、广州车牌指标摇号以及广州政务与职称申报等相关站点。
+      </li>
+      <li>
+        <strong>网络测速点</strong>：中国科学技术大学、深圳大学、南京大学、南京航空航天大学等各学校的公网测速点，可测试终端到其服务站的网速，部分测速点可测试网络延迟、上行速率、下行速率、终端公网IP地址等，注意不要频繁访问。
+      </li>
+      <li><strong>在线效率工具</strong>：Draw.IO、Smallpdf、Convert.IO、Diffchecker、草料二维码、哲涛点阵字模、各类工具箱等。</li>
+    </ol>
+    <h2>风格与特点</h2>
+    <ul>
+      <li><strong>轻巧自持</strong>：全部资源本地静态托管，无框架依赖、无需账号登录，断网环境下站内工具仍可正常使用。</li>
+      <li><strong>高度个人化</strong>：既是个人数字工具的「虫洞」入口，也融入潮剧、潮汕方言等地方文化收藏，兼具实用性与个人志趣。</li>
+      <li><strong>易于维护</strong>：导航项集中写在 <code>index.html</code> 的 <code>grid"</code> 中，注释标明了增删模板，随手即可扩充。</li>
+    </ul>
+    <h2>特别感谢</h2>
+    <ul>
+      <li><strong>铁冬青</strong>：logo资源主体由好友 <code>铁冬青</code> 设计。</li>
+    </ul>
+    <h2>声明</h2>
+    <ul>
+      <li><em>本网站仅用于个人学习、开发测试与技术展示使用，不可用于违法目的。</em></li>
+      <li><em><u>部分内容由AI生成</u>，请核实重要信息，谨慎下载和使用数据，本站不承担任何责任。</em></li>
+    </ul>
+
+    <footer>--------&nbsp;&nbsp;&nbsp;&nbsp;©&nbsp;&nbsp;SELIN’s HOME&nbsp;&nbsp;&nbsp;&nbsp;--------</footer>
+  </div>
+</body>
+
+</html>

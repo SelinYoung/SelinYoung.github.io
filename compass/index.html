@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d14">
+<title>指南针 · 方位 / 定位 / 重力</title>
+<style>
+  :root {
+    --size: min(62vmin, 300px);
+    --accent: #ff4d5e;
+    --gold: #ffd166;
+    --text: #e8eef7;
+    --muted: #8fa0b8;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body { min-height: 100%; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(circle at 50% 18%, #1a2233 0%, #0b0f18 55%, #05070b 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    overflow-x: hidden;
+    overflow-y: auto;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .stage {
+    margin: auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(9px, 2.1vmin, 18px);
+    padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* ============ 表盘 ============ */
+  .compass {
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, #141b26 0%, #0c1119 62%, #060910 100%);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, .08),
+      0 0 46px -10px rgba(90, 140, 255, .28),
+      0 30px 60px -26px #000,
+      inset 0 0 60px rgba(0, 0, 0, .75);
+  }
+
+  .compass::before {
+    content: '';
+    position: absolute;
+    inset: 5%;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .06);
+    box-shadow: inset 0 0 40px rgba(0, 0, 0, .55);
+    z-index: 0;
+  }
+
+  .dial {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    will-change: transform;
+  }
+
+  .tick {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .tick::before {
+    content: '';
+    position: absolute;
+    top: 4.5%;
+    left: 50%;
+    width: 1.5px;
+    height: 3.6%;
+    margin-left: -0.75px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, .22);
+  }
+
+  .tick.mid::before {
+    width: 2px;
+    height: 6%;
+    margin-left: -1px;
+    background: rgba(255, 255, 255, .45);
+  }
+
+  .tick.major::before {
+    width: 2.5px;
+    height: 8.6%;
+    margin-left: -1.25px;
+    background: rgba(255, 255, 255, .8);
+  }
+
+  .lbl {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .02em;
+  }
+
+  .lbl.card {
+    font-size: calc(var(--size) * .058);
+    color: rgba(232, 238, 247, .92);
+    text-shadow: 0 0 12px rgba(120, 170, 255, .35);
+  }
+
+  .lbl.minor {
+    font-size: calc(var(--size) * .032);
+    color: rgba(143, 160, 184, .75);
+  }
+
+  .lbl.n {
+    font-size: calc(var(--size) * .062);
+    color: var(--accent);
+    text-shadow: 0 0 14px rgba(255, 77, 94, .6);
+  }
+
+  .n-half {
+    position: absolute;
+    left: 50%;
+    top: 11%;
+    width: 7%;
+    height: 39%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #ff6b78 0%, #e01f38 55%, #9c0f22 100%);
+    clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+    filter: drop-shadow(0 0 7px rgba(255, 60, 80, .5));
+  }
+
+  .s-half {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7%;
+    height: 33%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #556074 0%, #2a3140 100%);
+    clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+  }
+
+  .hub {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8.5%;
+    height: 8.5%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 32%, #ffffff, #b9c4d6 45%, #5a6478 100%);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .75), 0 0 0 2px rgba(8, 12, 18, .85);
+  }
+
+  .index-mark {
+    position: absolute;
+    left: 50%;
+    top: -9px;
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 11px solid var(--gold);
+    transform: translateX(-50%);
+    filter: drop-shadow(0 0 8px rgba(255, 209, 102, .75));
+    z-index: 3;
+  }
+
+  /* ============ 主读数 ============ */
+  .readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: -2px;
+  }
+
+  .row {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .headline {
+    font-size: clamp(12px, 9vmin, 25px);
+    font-weight: 200;
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+    color: #f2f6fc;
+    text-shadow: 0 0 24px rgba(120, 170, 255, .3);
+  }
+
+  .comment {
+    margin-top: 4px;
+    font-size: clamp(12px, 3.2vmin, 14px);
+    color: var(--muted);
+    letter-spacing: .12em;
+  }
+
+  /* ============ 数据面板 ============ */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: min(92vw, 420px);
+  }
+
+  .card {
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 14px;
+    padding: 9px 11px;
+    min-width: 0;
+    text-align: left;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .card .label {
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: var(--muted);
+  }
+
+  .card .value {
+    margin-top: 3px;
+    font-size: clamp(14px, 3.9vmin, 18px);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: #eef4fc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card .sub {
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 1.45;
+    color: rgba(143, 160, 184, .9);
+    word-break: break-word;
+  }
+
+  /* ============ 控件 ============ */
+  .btn {
+    padding: 11px 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .15);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03));
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: .1em;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition: transform .15s ease, background .2s ease;
+  }
+
+  .btn:active { transform: scale(.95); }
+  .btn:disabled { opacity: .45; }
+  .btn.hidden { display: none; }
+
+  .cal-wrap {
+    display: none;
+  }
+
+  .cal-wrap.show {
+    display: block;
+  }
+
+  .cal-btn {
+    padding: 9px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 209, 102, .45);
+    background: rgba(255, 209, 102, .1);
+    color: var(--gold);
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: .08em;
+    cursor: pointer;
+    transition: transform .15s ease, background .2s ease;
+  }
+
+  .cal-btn:active { transform: scale(.95); }
+
+  .manual {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(80vw, 340px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+  }
+
+  .manual.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .manual span {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: .06em;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), #3a4459);
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #e8eef7;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .65);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 50%;
+    background: #e8eef7;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .65);
+    cursor: pointer;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: rgba(143, 160, 184, .85);
+    text-align: center;
+    line-height: 1.6;
+    max-width: 320px;
+    letter-spacing: .04em;
+  }
+</style>
+</head>
+<body>
+
+<main class="stage">
+
+  <div class="compass">
+    <div class="dial" id="dial">
+      <div class="n-half"></div>
+      <div class="s-half"></div>
+      <div class="hub"></div>
+    </div>
+    <div class="index-mark"></div>
+  </div>
+
+  <div class="readout">
+    <div class="row">
+      <span class="headline" id="dirname">-</span>
+    </div>
+    <div class="comment" id="gStat">设备方向</div>
+  </div>
+
+  <div class="info-grid">
+    <div class="card">
+      <div class="label">经度</div>
+      <div class="value" id="lonVal">-</div>
+      <div class="sub" id="lonSub">等待定位……</div>
+    </div>
+    <div class="card">
+      <div class="label">纬度</div>
+      <div class="value" id="latVal">-</div>
+      <div class="sub" id="latSub">等待定位……</div>
+    </div>
+    <div class="card">
+      <div class="label" id="azSub">方位角</div>
+      <div class="value" id="azVal">-</div>
+      <div class="sub" id="dir">等待数据……</div>
+    </div>
+    <div class="card">
+      <div class="label">俯仰角</div>
+      <div class="value" id="gTilt">-</div>
+      <div class="sub" id="gVec">等待数据……</div>
+    </div>
+    <div class="card">
+      <div class="label">定位误差</div>
+      <div class="value" id="gpsAcu">-</div>
+      <div class="sub" id="date">等待数据……</div>
+    </div>
+    <div class="card">
+      <div class="label">重力加速度</div>
+      <div class="value" id="gVal">-</div>
+      <div class="sub" id="gRel">等待数据……</div>
+    </div>
+  </div>
+
+  <button class="btn hidden" id="btn">启用传感器与定位</button>
+
+  <div class="cal-wrap" id="calWrap">
+    <button class="cal-btn" id="calBtn">校准为北</button>
+  </div>
+
+  <div class="manual" id="manual">
+    <span>模拟</span>
+    <input type="range" id="slider" min="0" max="359" value="0" step="1">
+  </div>
+
+  <p class="hint" id="hint">正在检测方向传感器……</p>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = function (id) { return document.getElementById(id); };
+
+  const dial    = $('dial');
+  const dirEl   = $('dirname');
+  const dirE2   = $('dir');
+  const date    = $('date');
+  const azVal   = $('azVal');
+  const azSub   = $('azSub');
+  const latVal  = $('latVal');
+  const latSub  = $('latSub');
+  const lonVal  = $('lonVal');
+  const lonSub  = $('lonSub');
+  const gpsAcu  = $('gpsAcu');
+  const gTilt   = $('gTilt');
+  const gVec    = $('gVec');
+  const gVal    = $('gVal');
+  const gRel    = $('gRel');
+  const gStat   = $('gStat');
+  const btn     = $('btn');
+  const hint    = $('hint');
+  const manual  = $('manual');
+  const slider  = $('slider');
+  const calWrap = $('calWrap');
+  const calBtn  = $('calBtn');
+
+  const DIRS = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
+
+  /* ================= 1. 构建表盘 ================= */
+  (function buildDial() {
+    const frag = document.createDocumentFragment();
+
+    for (let a = 0; a < 360; a += 5) {
+      const t = document.createElement('div');
+      t.className = 'tick' + (a % 30 === 0 ? ' major' : (a % 15 === 0 ? ' mid' : ''));
+      t.style.transform = 'rotate(' + a + 'deg)';
+      frag.appendChild(t);
+    }
+
+    const labels = [
+      { a: 0,   t: 'N',  c: 'n'     },
+      { a: 45,  t: 'NE', c: 'minor' },
+      { a: 90,  t: 'E',  c: 'card'  },
+      { a: 135, t: 'SE', c: 'minor' },
+      { a: 180, t: 'S',  c: 'card'  },
+      { a: 225, t: 'SW', c: 'minor' },
+      { a: 270, t: 'W',  c: 'card'  },
+      { a: 315, t: 'NW', c: 'minor' }
+    ];
+
+    labels.forEach(function (item) {
+      const el = document.createElement('div');
+      el.className = 'lbl ' + item.c;
+      el.textContent = item.t;
+
+      const rad = (item.a - 90) * Math.PI / 180;
+      const r = item.c === 'minor' ? 32 : 34;
+      el.style.left = (50 + r * Math.cos(rad)) + '%';
+      el.style.top  = (50 + r * Math.sin(rad)) + '%';
+
+      frag.appendChild(el);
+    });
+
+    dial.appendChild(frag);
+  })();
+
+  /* ================= 2. 平滑渲染 ================= */
+  let target = 0;
+  let current = 0;
+  let running = false;
+  let lastDeg = -1;
+  let lastDir = '';
+  let lastAz = -1;
+
+  function applyDial() {
+    dial.style.transform = 'rotate(' + (-current).toFixed(3) + 'deg)';
+  }
+
+  function setHeading(h) {
+    target = ((h % 360) + 360) % 360;
+
+    if (Math.abs(((target - current + 540) % 360) - 180) < 0.02) {
+      current = target;
+      applyDial();
+      updateReadout(current);
+      return;
+    }
+    startLoop();
+  }
+
+  function startLoop() {
+    if (running) return;
+    running = true;
+    requestAnimationFrame(loop);
+  }
+
+  function loop() {
+    const diff = ((target - current + 540) % 360) - 180;
+
+    if (Math.abs(diff) < 0.02) {
+      current = target;
+      applyDial();
+      updateReadout(current);
+      running = false;
+      return;
+    }
+
+    current = (current + diff * 0.16 + 360) % 360;
+    applyDial();
+    updateReadout(current);
+    requestAnimationFrame(loop);
+  }
+
+  function updateReadout(h) {
+    const d = Math.round(h) % 360;
+    if (d !== lastDeg) {
+      lastDeg = d;
+      const name = DIRS[Math.round(d / 45) % 8];
+      if (name !== lastDir) {
+        lastDir = name;
+        dirEl.textContent = name;
+        dirE2.textContent = name;
+      }
+    }
+
+    const az = Math.round(h * 10) / 10 % 360;
+    if (az !== lastAz) {
+      lastAz = az;
+      azVal.textContent = az.toFixed(1) + '°';
+    }
+  }
+
+  /* ================= 3. 方向传感器 ================= */
+  /*
+   * 三种数据来源：
+   * 1. iOS webkitCompassHeading —— 绝对磁北，直接可用
+   * 2. deviceorientationabsolute 事件 —— Chrome Android 的绝对方向
+   * 3. deviceorientation 的 alpha —— 可能是相对方向
+   *
+   * 策略：
+   * - 绝对方向优先：一旦拿到，立即进入绝对模式，表盘指向真北。
+   * - 相对方向：照常显示（保证有数据），并提示用户“校准为北”，
+   *   校准后记录偏移量，后续相对方向加上偏移即可近似指向真北。
+   * - 不把首次相对方向静默当作北，避免误导。
+   */
+
+  const sensor = {
+    mode: 'none',     // 'absolute' | 'relative'
+    offset: 0,        // 相对方向校准偏移
+    gotAny: false,
+    lastRawHeading: null
+  };
+
+  let attached = false;
+
+  function screenAngle() {
+    if (screen.orientation && typeof screen.orientation.angle === 'number') {
+      return screen.orientation.angle;
+    }
+    if (typeof window.orientation === 'number') return window.orientation;
+    return 0;
+  }
+
+  function onOrientation(e, absoluteEvent) {
+    let h = null;
+    let absolute = !!absoluteEvent || e.absolute === true;
+
+    // iOS：webkitCompassHeading 是真正的磁北方向（顺时针），无需屏幕补偿
+    if (typeof e.webkitCompassHeading === 'number' &&
+        !Number.isNaN(e.webkitCompassHeading) &&
+        e.webkitCompassHeading >= 0) {
+      h = e.webkitCompassHeading;
+      absolute = true;
+    }
+    // 通用：alpha 是绕 Z 轴逆时针角度，需要屏幕方向补偿
+    else if (typeof e.alpha === 'number' && !Number.isNaN(e.alpha)) {
+      h = (360 - e.alpha + screenAngle() + 360) % 360;
+    }
+
+    if (h === null) return;
+
+    sensor.gotAny = true;
+    sensor.lastRawHeading = h;
+
+    if (absolute) {
+      // 绝对模式：直接驱动表盘
+      if (sensor.mode !== 'absolute') {
+        sensor.mode = 'absolute';
+        sensor.offset = 0;
+        enterAbsoluteMode();
+        // 首次直接对齐，避免从 0 平滑转过一大圈
+        current = h;
+        target = h;
+        applyDial();
+        updateReadout(current);
+        return;
+      }
+      setHeading(h);
+    } else {
+      // 相对模式：照常显示数据，但提示需要校准
+      if (sensor.mode === 'none') {
+        sensor.mode = 'relative';
+        showRelativeMode();
+        setHeading((h + sensor.offset) % 360);
+        return;
+      }
+      if (sensor.mode === 'relative') {
+        setHeading((h + sensor.offset) % 360);
+      }
+      // 如果已经进入 absolute 模式，忽略相对事件
+    }
+  }
+
+  function enterAbsoluteMode() {
+    azSub.textContent = '方位角 (绝对方向)';
+    hint.textContent = '保持设备水平，读数更准确';
+    btn.classList.add('hidden');
+    calWrap.classList.remove('show');
+    manual.classList.remove('show');
+  }
+
+  function showRelativeMode() {
+    azSub.textContent = '方位角(相对方向|未校准)';
+    hint.textContent = '当前设备仅提供相对方向。请将设备指向北方，然后点击“校准为北”。';
+    btn.classList.add('hidden');
+    calWrap.classList.add('show');
+    manual.classList.remove('show');
+  }
+
+  function calibrateNorth() {
+    if (sensor.mode !== 'relative' || sensor.lastRawHeading === null) return;
+    // 让当前原始方向成为 0°（北）
+    sensor.offset = (360 - sensor.lastRawHeading) % 360;
+    azSub.textContent = '方位角(相对方向|已校准)';
+    hint.textContent = '已校准。旋转设备查看方位变化。';
+    calBtn.textContent = '重新校准';
+  }
+
+  calBtn.addEventListener('click', calibrateNorth);
+
+  /* ================= 4. 重力加速度 ================= */
+  const grav = { x: 0, y: 0, z: 0, ready: false };
+  let lastGTime = 0;
+
+  function onMotion(e) {
+    const a = e.accelerationIncludingGravity;
+    if (!a || a.x == null || a.y == null || a.z == null) return;
+
+    const k = grav.ready ? 0.18 : 1;
+    grav.x += (a.x - grav.x) * k;
+    grav.y += (a.y - grav.y) * k;
+    grav.z += (a.z - grav.z) * k;
+    grav.ready = true;
+
+    const now = performance.now();
+    if (now - lastGTime < 60) return;
+    lastGTime = now;
+    renderGravity();
+    updateTimeStamp();
+  }
+
+  function renderGravity() {
+    const mag = Math.sqrt(grav.x * grav.x + grav.y * grav.y + grav.z * grav.z) || 1;
+    const tilt = Math.acos(Math.min(1, grav.z / mag)) * 180 / Math.PI;
+    const reg = mag / 9.8;
+
+    gTilt.textContent = tilt.toFixed(1) + '°';
+    gVec.textContent =
+      'x=' + grav.x.toFixed(1) +
+      ' · y=' + grav.y.toFixed(1) +
+      ' · z=' + grav.z.toFixed(1);
+    gVal.textContent = mag.toFixed(1) + ' m/s²';
+    gRel.textContent = reg.toFixed(2) + ' g';
+    gStat.textContent = '设备方向：' + (tilt<=10?'朝上平放':((tilt>10&&tilt<=75)?'朝斜上方':((tilt>75&&tilt<=105)?'垂直状态':((tilt>105&&tilt<=170)?'朝斜下方':'倒扣平放'))));
+  }
+
+  function updateTimeStamp(err) {
+    const d = new Date();
+    var Y = d.getFullYear();
+    var M = d.getMonth();
+    var D = d.getDate();
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var s = d.getSeconds();
+    
+    M = '-' + (M<10?'0'+(M+1):(M+1));
+    D = '-' + (D<10?'0'+D:D);
+    h = ' ' + (h<10?'0'+h:h);
+    m = ':' + (m<10?'0'+m:m);
+    s = ':' + (s<10?'0'+s:s);
+
+    date.textContent = Y + M + D + h + m + s;
+  }
+
+  /* ================= 5. 地理定位 ================= */
+  let geoStarted = false;
+
+  function startGeo() {
+    if (geoStarted) return;
+    geoStarted = true;
+
+    if (!navigator.geolocation) {
+      latVal.textContent = '不支持';
+      lonVal.textContent = '不支持';
+      latSub.textContent = '浏览器不支持定位';
+      lonSub.textContent = '';
+      return;
+    }
+
+    latSub.textContent = '定位中…';
+    lonSub.textContent = '定位中…';
+
+    navigator.geolocation.watchPosition(onPosition, onGeoError, {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 20000
+    });
+  }
+
+  function onPosition(pos) {
+    const c = pos.coords;
+    const lat = c.latitude;
+    const lon = c.longitude;
+
+    latVal.textContent = Math.abs(lat).toFixed(4) + '°';
+    lonVal.textContent = Math.abs(lon).toFixed(4) + '°';
+    latSub.textContent = (lat >= 0 ? '北纬' : '南纬');
+    lonSub.textContent = (lon >= 0 ? '东经' : '西经');
+    gpsAcu.textContent = (c.accuracy ? '±' + Math.round(c.accuracy) + ' m' : '');
+  }
+
+  function onGeoError(err) {
+    if (err.code === 1) {
+      latVal.textContent = '已拒绝';
+      lonVal.textContent = '已拒绝';
+      latSub.textContent = '定位权限被拒绝';
+      lonSub.textContent = '';
+    } else {
+      latVal.textContent = '不可用';
+      lonVal.textContent = '不可用';
+      latSub.textContent = err.code === 3 ? '定位超时' : '获取失败';
+      lonSub.textContent = '';
+    }
+  }
+
+  /* ================= 6. 监听与权限 ================= */
+  function attach() {
+    if (attached) return;
+    attached = true;
+
+    window.addEventListener('deviceorientation', function (e) {
+      onOrientation(e, false);
+    }, true);
+
+    window.addEventListener('deviceorientationabsolute', function (e) {
+      onOrientation(e, true);
+    }, true);
+
+    window.addEventListener('devicemotion', onMotion, true);
+  }
+
+  function hasPermissionApi() {
+    return (window.DeviceOrientationEvent &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') ||
+           (window.DeviceMotionEvent &&
+            typeof DeviceMotionEvent.requestPermission === 'function');
+  }
+
+  async function requestSensorPermissions() {
+    const DOE = window.DeviceOrientationEvent;
+    const DME = window.DeviceMotionEvent;
+    const tasks = [];
+
+    if (DOE && typeof DOE.requestPermission === 'function') {
+      tasks.push(DOE.requestPermission());
+    }
+    if (DME && typeof DME.requestPermission === 'function') {
+      tasks.push(DME.requestPermission());
+    }
+    if (!tasks.length) return true;
+
+    const results = await Promise.all(
+      tasks.map(function (p) { return p.catch(function () { return 'denied'; }); })
+    );
+    return results.every(function (r) { return r === 'granted'; });
+  }
+
+  btn.addEventListener('click', async function () {
+    btn.disabled = true;
+    hint.textContent = '正在请求权限…';
+
+    let ok = true;
+    try {
+      ok = await requestSensorPermissions();
+    } catch (err) {
+      ok = false;
+    }
+
+    attach();
+    startGeo();
+    btn.disabled = false;
+
+    if (ok) {
+      btn.classList.add('hidden');
+      hint.textContent = '正在读取传感器…';
+    } else {
+      btn.classList.add('hidden');
+      manual.classList.add('show');
+      hint.textContent = '部分权限未授予，可拖动滑块模拟方位';
+    }
+  });
+
+  /* ================= 7. 手动模拟 ================= */
+  slider.addEventListener('input', function () {
+    setHeading(Number(slider.value));
+  });
+
+  /* ================= 8. 启动 ================= */
+  setHeading(0);
+
+  if (hasPermissionApi()) {
+    btn.classList.remove('hidden');
+    manual.classList.add('show');
+    hint.textContent = '点击按钮启用方向、重力与定位';
+  } else {
+    attach();
+    startGeo();
+
+    setTimeout(function () {
+      if (sensor.gotAny) return;
+      btn.classList.remove('hidden');
+      manual.classList.add('show');
+      hint.textContent = window.isSecureContext
+        ? '未检测到方向传感器，可拖动滑块模拟方位'
+        : '需要 HTTPS 才能使用传感器；可拖动滑块模拟方位';
+    }, 1800);
+  }
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,823 @@
+[
+  {
+    "idx": 1,
+    "name": "周杰伦歌曲串烧大合唱",
+    "artist": "XSDL",
+    "music": "XSDL - 周杰伦歌曲串烧大合唱.mp3",
+    "lrc": "XSDL - 周杰伦歌曲串烧大合唱.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 5,
+    "name": "飘雪",
+    "artist": "陈慧娴",
+    "music": "陈慧娴 - 飘雪.mp3",
+    "lrc": "陈慧娴 - 飘雪.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 6,
+    "name": "欢喜就好",
+    "artist": "陈雷",
+    "music": "陈雷 - 欢喜就好.mp3",
+    "lrc": "陈雷 - 欢喜就好.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 7,
+    "name": "光之黎明",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 光之黎明.mp3",
+    "lrc": "黄霄雲 - 光之黎明.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 8,
+    "name": "身旁",
+    "artist": "Fresh环保协会",
+    "music": "华南理工大学Fresh环保协会 - 身旁.mp3",
+    "lrc": "华南理工大学Fresh环保协会 - 身旁.lrc",
+    "source": "original",
+    "bucket": "12-26 04:35"
+  },
+  {
+    "idx": 8,
+    "name": "星辰大海",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 星辰大海.mp3",
+    "lrc": "黄霄雲 - 星辰大海.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 9,
+    "name": "绿色荒野",
+    "artist": "绿野协会",
+    "music": "厦门大学绿野协会 - 绿色荒野.mp3",
+    "lrc": "厦门大学绿野协会 - 绿色荒野.lrc",
+    "source": "original",
+    "bucket": "12-26 04:34"
+  },
+  {
+    "idx": 9,
+    "name": "画中来",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 画中来.mp3",
+    "lrc": "黄霄雲 - 画中来.lrc",
+    "source": "original",
+    "bucket": "12-15 17:47"
+  },
+  {
+    "idx": 10,
+    "name": "要不然我们就这样一万年-《长月烬明》电视剧插曲",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 要不然我们就这样一万年.mp3",
+    "lrc": "黄霄雲 - 要不然我们就这样一万年.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 18,
+    "name": "Waiting For You",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - Waiting For You.mp3",
+    "lrc": "黄霄雲 - Waiting For You.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 19,
+    "name": "七月何夕",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 七月何夕.mp3",
+    "lrc": "黄霄雲 - 七月何夕.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 20,
+    "name": "人间天使",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 人间天使.mp3",
+    "lrc": "黄霄雲 - 人间天使.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 22,
+    "name": "以我之躯",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 以我之躯.mp3",
+    "lrc": "黄霄雲 - 以我之躯.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 23,
+    "name": "伟大梦想 (2022空军迎新春网络团拜)",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 伟大梦想 (2022空军迎新春网络团拜).mp3",
+    "lrc": "黄霄雲 - 伟大梦想 (2022空军迎新春网络团拜).lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 24,
+    "name": "何须借光 你就是光（2024奥运燃梦曲）",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 何须借光 你就是光（2024奥运燃梦曲）.mp3",
+    "lrc": "黄霄雲 - 何须借光 你就是光（2024奥运燃梦曲）.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 25,
+    "name": "你真的够了",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 你真的够了.mp3",
+    "lrc": "黄霄雲 - 你真的够了.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 26,
+    "name": "你这样的人啊",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 你这样的人啊.mp3",
+    "lrc": "黄霄雲 - 你这样的人啊.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 27,
+    "name": "你逆着光而来",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 你逆着光而来.mp3",
+    "lrc": "黄霄雲 - 你逆着光而来.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 28,
+    "name": "假装",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 假装.mp3",
+    "lrc": "黄霄雲 - 假装.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 30,
+    "name": "共赴",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 共赴.mp3",
+    "lrc": "黄霄雲 - 共赴.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 31,
+    "name": "劫",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 劫.mp3",
+    "lrc": "黄霄雲 - 劫.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 32,
+    "name": "可能",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 可能.mp3",
+    "lrc": "黄霄雲 - 可能.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 33,
+    "name": "告白画面",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 告白画面.mp3",
+    "lrc": "黄霄雲 - 告白画面.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 34,
+    "name": "和从前的自己相遇",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 和从前的自己相遇.mp3",
+    "lrc": "黄霄雲 - 和从前的自己相遇.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 35,
+    "name": "回音如果",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 回音如果.mp3",
+    "lrc": "黄霄雲 - 回音如果.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 36,
+    "name": "奈何奈何",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 奈何奈何.mp3",
+    "lrc": "黄霄雲 - 奈何奈何.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 37,
+    "name": "小云",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 小云.mp3",
+    "lrc": "黄霄雲 - 小云.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 38,
+    "name": "山河",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 山河.mp3",
+    "lrc": "黄霄雲 - 山河.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 39,
+    "name": "带我去很远地方",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 带我去很远地方.mp3",
+    "lrc": "黄霄雲 - 带我去很远地方.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 40,
+    "name": "年少心动雨季",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 年少心动雨季.mp3",
+    "lrc": "黄霄雲 - 年少心动雨季.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 41,
+    "name": "式微",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 式微.mp3",
+    "lrc": "黄霄雲 - 式微.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 42,
+    "name": "弦上生花",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 弦上生花.mp3",
+    "lrc": "黄霄雲 - 弦上生花.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 43,
+    "name": "征战",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 征战.mp3",
+    "lrc": "黄霄雲 - 征战.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 44,
+    "name": "心城",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 心城.mp3",
+    "lrc": "黄霄雲 - 心城.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 45,
+    "name": "怕梦",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 怕梦.mp3",
+    "lrc": "黄霄雲 - 怕梦.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 46,
+    "name": "愿你",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 愿你.mp3",
+    "lrc": "黄霄雲 - 愿你.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 47,
+    "name": "我要为你敞开胸膛",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 我要为你敞开胸膛.mp3",
+    "lrc": "黄霄雲 - 我要为你敞开胸膛.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 48,
+    "name": "打开",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 打开.mp3",
+    "lrc": "黄霄雲 - 打开.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 49,
+    "name": "旁若无人",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 旁若无人.mp3",
+    "lrc": "黄霄雲 - 旁若无人.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 51,
+    "name": "更漏子",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 更漏子.mp3",
+    "lrc": "黄霄雲 - 更漏子.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 52,
+    "name": "梦影",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 梦影.mp3",
+    "lrc": "黄霄雲 - 梦影.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 53,
+    "name": "梦返",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 梦返.mp3",
+    "lrc": "黄霄雲 - 梦返.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 54,
+    "name": "此间少年",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 此间少年.mp3",
+    "lrc": "黄霄雲 - 此间少年.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 55,
+    "name": "没了我你依然拥有太阳",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 没了我你依然拥有太阳.mp3",
+    "lrc": "黄霄雲 - 没了我你依然拥有太阳.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 56,
+    "name": "没语季节",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 没语季节.mp3",
+    "lrc": "黄霄雲 - 没语季节.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 57,
+    "name": "消散",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 消散.mp3",
+    "lrc": "黄霄雲 - 消散.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 58,
+    "name": "涉海前行",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 涉海前行.mp3",
+    "lrc": "黄霄雲 - 涉海前行.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 59,
+    "name": "灿若星辰",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 灿若星辰.mp3",
+    "lrc": "黄霄雲 - 灿若星辰.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 60,
+    "name": "烟火里的尘埃",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 烟火里的尘埃.mp3",
+    "lrc": "黄霄雲 - 烟火里的尘埃.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 61,
+    "name": "然后呢, 最后呢",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 然后呢, 最后呢.mp3",
+    "lrc": "黄霄雲 - 然后呢, 最后呢.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 62,
+    "name": "爆款来了",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 爆款来了.mp3",
+    "lrc": "黄霄雲 - 爆款来了.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 63,
+    "name": "爱如蝉翼",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 爱如蝉翼.mp3",
+    "lrc": "黄霄雲 - 爱如蝉翼.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 64,
+    "name": "爱谈不谈",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 爱谈不谈.mp3",
+    "lrc": "黄霄雲 - 爱谈不谈.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 65,
+    "name": "玫瑰星云",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 玫瑰星云.mp3",
+    "lrc": "黄霄雲 - 玫瑰星云.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 67,
+    "name": "留不住的夏天",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 留不住的夏天.mp3",
+    "lrc": "黄霄雲 - 留不住的夏天.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 68,
+    "name": "盲选",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 盲选.mp3",
+    "lrc": "黄霄雲 - 盲选.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 69,
+    "name": "第一选择",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 第一选择.mp3",
+    "lrc": "黄霄雲 - 第一选择.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 70,
+    "name": "红军的赤脚",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 红军的赤脚.mp3",
+    "lrc": "黄霄雲 - 红军的赤脚.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 71,
+    "name": "缘启-黄霄雲",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 缘启-黄霄雲.mp3",
+    "lrc": "黄霄雲 - 缘启-黄霄雲.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 72,
+    "name": "羽众不同",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 羽众不同.mp3",
+    "lrc": "黄霄雲 - 羽众不同.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 73,
+    "name": "花说",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 花说.mp3",
+    "lrc": "黄霄雲 - 花说.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 74,
+    "name": "落凡尘",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 落凡尘.mp3",
+    "lrc": "黄霄雲 - 落凡尘.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 76,
+    "name": "觉醒时代",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 觉醒时代.mp3",
+    "lrc": "黄霄雲 - 觉醒时代.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 77,
+    "name": "说谎动物",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 说谎动物.mp3",
+    "lrc": "黄霄雲 - 说谎动物.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 78,
+    "name": "还可以爱吗",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 还可以爱吗.mp3",
+    "lrc": "黄霄雲 - 还可以爱吗.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 79,
+    "name": "迷途",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 迷途.mp3",
+    "lrc": "黄霄雲 - 迷途.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 80,
+    "name": "重返地球",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 重返地球.mp3",
+    "lrc": "黄霄雲 - 重返地球.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 81,
+    "name": "长明",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 长明.mp3",
+    "lrc": "黄霄雲 - 长明.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "idx": 82,
+    "name": "麦穗上的光",
+    "artist": "黄霄雲",
+    "music": "黄霄雲 - 麦穗上的光.mp3",
+    "lrc": "黄霄雲 - 麦穗上的光.lrc",
+    "source": "original",
+    "bucket": "12-17 13:51"
+  },
+  {
+    "name": "Sad Sometimes",
+    "artist": "Alan Walker/CORSAK胡梦周/黄霄雲",
+    "music": "Alan Walker&CORSAK胡梦周,黄霄雲 - Sad Sometimes.mp3",
+    "lrc": "Alan Walker&CORSAK胡梦周,黄霄雲 - Sad Sometimes.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:08"
+  },
+  {
+    "name": "心路 (Not You 中文版) feat 黄霄雲",
+    "artist": "Alan Walker/黄霄雲",
+    "music": "Alan Walker&黄霄雲 - 心路 (Not You 中文版) feat 黄霄雲.mp3",
+    "lrc": "Alan Walker&黄霄雲 - 心路 (Not You 中文版) feat 黄霄雲.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:08"
+  },
+  {
+    "name": "时间折叠",
+    "artist": "Sihan/黄霄雲",
+    "music": "Sihan&黄霄雲 - 时间折叠.mp3",
+    "lrc": "Sihan&黄霄雲 - 时间折叠.lrc",
+    "source": "netease",
+    "bucket": "12-26 04:08"
+  },
+  {
+    "name": "自救",
+    "artist": "Swang多雷/黄霄雲",
+    "music": "Swang多雷&黄霄雲 - 自救.mp3",
+    "lrc": "Swang多雷&黄霄雲 - 自救.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "青叹（《火光》钟仁角色歌）（Cover 小旭音乐）",
+    "artist": "T.N.P_Exoplanet/黄霄雲",
+    "music": "T.N.P_Exoplanet&黄霄雲 - 青叹（《火光》钟仁角色歌）（Cover 小旭音乐）.mp3",
+    "lrc": "T.N.P_Exoplanet&黄霄雲 - 青叹（《火光》钟仁角色歌）（Cover 小旭音乐）.lrc",
+    "source": "kugou",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "Wish You Were Here",
+    "artist": "Vicetone/WILLIM缪维霖/黄霄雲",
+    "music": "Vicetone&WILLIM缪维霖,黄霄雲 - Wish You Were Here.mp3",
+    "lrc": "Vicetone&WILLIM缪维霖,黄霄雲 - Wish You Were Here.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "平行线",
+    "artist": "Vicetone/WILLIM缪维霖/黄霄雲",
+    "music": "Vicetone&WILLIM缪维霖,黄霄雲 - 平行线.mp3",
+    "lrc": "Vicetone&WILLIM缪维霖,黄霄雲 - 平行线.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "I'll Carry On",
+    "artist": "希林娜依高/黄霄雲",
+    "music": "希林娜依高&黄霄雲 - I'll Carry On.mp3",
+    "lrc": "希林娜依高&黄霄雲 - I'll Carry On.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "背包客",
+    "artist": "杨梓桐",
+    "music": "杨梓桐 - 背包客.mp3",
+    "lrc": "杨梓桐 - 背包客.lrc",
+    "source": "netease",
+    "bucket": "12-26 00:44"
+  },
+  {
+    "name": "第一支舞",
+    "artist": "杨海薇",
+    "music": "杨海薇&周秉钧 - 第一支舞.mp3",
+    "lrc": "杨海薇&周秉钧 - 第一支舞.lrc",
+    "source": "netease",
+    "bucket": "12-25 22:50"
+  },
+  {
+    "name": "神相",
+    "artist": "林志炫/黄霄雲/逆水长琴",
+    "music": "林志炫&黄霄雲&逆水长琴 - 神相.mp3",
+    "lrc": "林志炫&黄霄雲&逆水长琴 - 神相.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "月亮",
+    "artist": "陈慧娴",
+    "music": "陈慧娴 - 月亮.mp3",
+    "lrc": "陈慧娴 - 月亮.lrc",
+    "source": "netease",
+    "bucket": "12-25 22:26"
+  },
+  {
+    "name": "跃入星光 (Into the Light)-DNF《地下城与勇士》弓箭手主题曲",
+    "artist": "黄霄雲&DNF 地下城与勇士",
+    "music": "黄霄雲&Dungeon and Fighter - 跃入星光 (Into the Light).mp3",
+    "lrc": "黄霄雲&Dungeon and Fighter - 跃入星光 (Into the Light).lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "逆着光勇敢",
+    "artist": "黄霄雲/Dungeon and Fighter",
+    "music": "黄霄雲&Dungeon and Fighter - 逆着光勇敢.mp3",
+    "lrc": "黄霄雲&Dungeon and Fighter - 逆着光勇敢.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "Oracle",
+    "artist": "黄霄雲/HOYO-MiX",
+    "music": "黄霄雲&HOYO-MiX - Oracle.mp3",
+    "lrc": "黄霄雲&HOYO-MiX - Oracle.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "ReOracle",
+    "artist": "黄霄雲/HOYO-MiX",
+    "music": "黄霄雲&HOYO-MiX - ReOracle.mp3",
+    "lrc": "黄霄雲&HOYO-MiX - ReOracle.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "窗外大雨",
+    "artist": "黄霄雲/LBI利比",
+    "music": "黄霄雲&LBI利比 - 窗外大雨.mp3",
+    "lrc": "黄霄雲&LBI利比 - 窗外大雨.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "梦想开怀",
+    "artist": "黄霄雲/伍珂玥/张磊/李琦/潘虹/扎西平措/旦增尼玛/蒋敦豪/邢晗铭/斯丹曼簇/于梓贝/Darren达布希勒图/陈冰/郭沁/夏恒/王泓昊/罗景文/黄稔钦/孙玥琪/谭轩辕",
+    "music": "黄霄雲&伍珂玥,张磊 - 梦想开怀.mp3",
+    "lrc": "黄霄雲&伍珂玥,张磊 - 梦想开怀.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "春之舞",
+    "artist": "黄霄雲/奇煜Qiyu",
+    "music": "黄霄雲&奇煜Qiyu - 春之舞.mp3",
+    "lrc": "黄霄雲&奇煜Qiyu - 春之舞.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "爱自飞翔",
+    "artist": "黄霄雲/平安",
+    "music": "黄霄雲&平安 - 爱自飞翔.mp3",
+    "lrc": "黄霄雲&平安 - 爱自飞翔.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "挑战",
+    "artist": "黄霄雲/王者荣耀",
+    "music": "黄霄雲&王者荣耀 - 挑战.mp3",
+    "lrc": "黄霄雲&王者荣耀 - 挑战.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "蝴蝶夫人",
+    "artist": "黄霄雲&王赫野",
+    "music": "黄霄雲&王赫野 - 蝴蝶夫人.mp3",
+    "lrc": "黄霄雲&王赫野 - 蝴蝶夫人.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "青春遇见（舒楠监制 官方正式版）",
+    "artist": "黄霄雲/红狼白云",
+    "music": "黄霄雲&红狼白云 - 青春遇见（舒楠监制 官方正式版）.mp3",
+    "lrc": "黄霄雲&红狼白云 - 青春遇见（舒楠监制 官方正式版）.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "追光",
+    "artist": "黄霄雲/罗一舟/北京高校大学生代表",
+    "music": "黄霄雲&罗一舟,北京高校大学生代表 - 追光.mp3",
+    "lrc": "黄霄雲&罗一舟,北京高校大学生代表 - 追光.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  },
+  {
+    "name": "血河",
+    "artist": "黄霄雲/逆水长琴",
+    "music": "黄霄雲&逆水长琴 - 血河.mp3",
+    "lrc": "黄霄雲&逆水长琴 - 血河.lrc",
+    "source": "qq",
+    "bucket": "12-26 04:13"
+  }
+]

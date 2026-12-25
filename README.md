@@ -89,3 +89,16 @@ git push
 | 刷新子路由 404（SPA） | 需要 404 回退，可把 `index.html` 复制为 `404.html` 作为简单兜底 |
 | 改了没生效 | 浏览器缓存，强制刷新（Ctrl+F5）；或等待 1–2 分钟构建 |
 | 自定义域名 | 在仓库根目录建 `CNAME` 文件写入域名，并在域名商处把 CNAME 指向 `<用户名>.github.io` |
+
+## IIS 与 GitHub Pages 的 MIME 差异（本站实测）
+
+仓库中仅保留根目录一个 `web.config`（已合并原 `apk/`、`app/`、`player/` 子目录配置，并用 `<location path="player">` 保留 no-store 策略），**只对 IIS 生效**，GitHub Pages 会完全忽略它。本站关键扩展名在两边的表现：
+
+| 扩展名 | IIS（已配置） | GitHub Pages（mime-db 内置） | 影响 |
+|---|---|---|---|
+| `.apk` | `application/vnd.android.package-archive` | 已内置同样的类型 | 两边均可正常下载安装 |
+| `.lrc` | `text/plain; charset=utf-8` | **未收录**，通常回退为 `application/octet-stream` | 播放器的 `fetch().then(r => r.text())` 仍可正常解析歌词；直接点开链接会下载而不是显示文本 |
+| `.flac` | `audio/flac` | **未收录**（mime-db 1.54.0 尚无 `.flac` 扩展名映射） | 若将来放入 `.flac` 音频，可能回退为 `application/octet-stream` 导致浏览器无法播放 |
+| `.mp3` / `.jpg` / `.png` / `.woff2` / `.svg` / `.ico` | 已显式配置 | 已内置 | 两边一致，无需处理 |
+
+**结论**：GitHub Pages 无法按仓库自定义 MIME 类型或响应头（`player/web.config` 里的 `Cache-Control: no-store` 在 Pages 上同样不生效）。若迁移到 IIS，根目录这一个 `web.config` 已合并全部 MIME、目录浏览/默认文档设置，以及 `player` 路径的 `Cache-Control: no-store`，且每条映射前都有 `<remove>` 防止与服务器级配置重复定义报 `500.19`；若必须在 GitHub Pages 上强制自定义 MIME/响应头，只能把站点前置一层 CDN（如 Cloudflare）或用其他托管平台。

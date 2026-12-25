@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片滑动浏览</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  .viewport {
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .slider {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+  }
+  .slider.animate {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .slide {
+    flex: 0 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    backface-visibility: hidden;
+  }
+  .slide img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+    -webkit-user-drag: none;
+  }
+</style>
+</head>
+<body>
+<div class="viewport">
+<div class="slider">
+  <div class="slide"><img src="./pic/2026-11-24.jpg" alt="2026-11-24" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-11-25.jpg" alt="2026-11-25" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-11-26.jpg" alt="2026-11-26" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-11-27.jpg" alt="2026-11-27" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-11-30.jpg" alt="2026-11-30" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-01.jpg" alt="2026-12-01" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-02.jpg" alt="2026-12-02" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-03.jpg" alt="2026-12-03" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-04.jpg" alt="2026-12-04" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-05.jpg" alt="2026-12-05" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-06.jpg" alt="2026-12-06" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-07.jpg" alt="2026-12-07" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-08.jpg" alt="2026-12-08" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-09.jpg" alt="2026-12-09" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-10.jpg" alt="2026-12-10" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-11.jpg" alt="2026-12-11" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-12.jpg" alt="2026-12-12" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-13.jpg" alt="2026-12-13" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-14.jpg" alt="2026-12-14" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-15.jpg" alt="2026-12-15" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-16.jpg" alt="2026-12-16" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-17.jpg" alt="2026-12-17" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-18.jpg" alt="2026-12-18" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-19.jpg" alt="2026-12-19" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-20.jpg" alt="2026-12-20" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-21.jpg" alt="2026-12-21" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-22.jpg" alt="2026-12-22" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-23.jpg" alt="2026-12-23" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-24.jpg" alt="2026-12-24" decoding="async" loading="lazy"></div>
+  <div class="slide"><img src="./pic/2026-12-25.jpg" alt="2026-12-25" decoding="async" loading="lazy"></div>
+</div>
+</div>
+<script>
+(function () {
+  const viewport = document.querySelector('.viewport');
+  const slider = document.querySelector('.slider');
+  const slides = Array.from(slider.querySelectorAll('.slide'));
+  if (!slides.length) return;
+
+  let current = 0;
+  let pos = 0;
+  let step = 0;
+  let dragging = false;
+  let axis = '';
+  let busy = false;
+  let busyTimer = null;
+  let startX = 0, startY = 0, startPos = 0, startIndex = 0, startTime = 0, lastX = 0;
+
+  function measure() {
+    const cs = getComputedStyle(slider);
+    const gap = parseFloat(cs.columnGap || cs.gap) || 0;
+    step = slides[0].getBoundingClientRect().width + gap;
+  }
+
+  function apply(x, animate) {
+    pos = x;
+    slider.classList.toggle('animate', !!animate);
+    slider.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+  }
+
+  // 提前加载并解码相邻图片，避免翻到新图时出现解码卡顿
+  function preload(index) {
+    [index - 1, index, index + 1].forEach(function (i) {
+      const img = slides[i] && slides[i].querySelector('img');
+      if (!img) return;
+      if (img.loading === 'lazy') img.loading = 'eager';
+      if (img.decode) img.decode().catch(function () {});
+    });
+  }
+
+  function goTo(index, animate) {
+    measure();
+    index = Math.max(0, Math.min(slides.length - 1, index));
+    current = index;
+    apply(-index * step, animate);
+    clearTimeout(busyTimer);
+    busy = !!animate;
+    if (animate) {
+      busyTimer = setTimeout(function () { busy = false; }, 340);
+    }
+    preload(index);
+  }
+
+  window.addEventListener('resize', function () {
+    measure();
+    apply(-current * step, false);
+  });
+
+  // 禁用短按（点按）默认行为
+  slider.addEventListener('click', function (e) { e.preventDefault(); });
+
+  slider.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    measure();
+    clearTimeout(busyTimer);
+    busy = false;
+    slider.classList.remove('animate');
+    dragging = true;
+    axis = '';
+    startX = lastX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startPos = pos;
+    startIndex = current;
+    startTime = Date.now();
+  }, { passive: true });
+
+  slider.addEventListener('touchmove', function (e) {
+    if (!dragging || e.touches.length !== 1) return;
+    const x = e.touches[0].clientX;
+    const y = e.touches[0].clientY;
+    const dx = x - startX;
+    const dy = y - startY;
+    if (!axis) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    if (axis !== 'x') return;
+    e.preventDefault();
+    lastX = x;
+    const minPos = -(slides.length - 1) * step;
+    let target = startPos + dx;
+    if (target > 0 || target < minPos) {
+      const over = target > 0 ? target : target - minPos;
+      target = (target > 0 ? 0 : minPos) + over * 0.25;
+    }
+    apply(target, false);
+  }, { passive: false });
+
+  function finishTouch(e) {
+    if (!dragging) return;
+    dragging = false;
+    const wasX = axis === 'x';
+    axis = '';
+    if (!wasX) { goTo(startIndex, true); return; }
+    const endX = e.changedTouches && e.changedTouches.length ? e.changedTouches[0].clientX : lastX;
+    const dx = endX - startX;
+    const elapsed = Math.max(1, Date.now() - startTime);
+    const threshold = Math.max(80, viewport.clientWidth * 0.2);
+    const fastFlick = Math.abs(dx) / elapsed > 0.45 && Math.abs(dx) > 40;
+    const dir = (Math.abs(dx) >= threshold || fastFlick) ? (dx < 0 ? 1 : -1) : 0;
+    goTo(startIndex + dir, true);
+  }
+
+  slider.addEventListener('touchend', finishTouch, { passive: true });
+  slider.addEventListener('touchcancel', finishTouch, { passive: true });
+
+  // 鼠标滚轮 / 触控板滑动：每次只切换一张
+  viewport.addEventListener('wheel', function (e) {
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (!delta) return;
+    e.preventDefault();
+    if (busy) return;
+    goTo(current + (delta > 0 ? 1 : -1), true);
+  }, { passive: false });
+
+  // 键盘左右方向键：逐张切换
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    if (busy) return;
+    goTo(current + (e.key === 'ArrowRight' ? 1 : -1), true);
+  });
+
+  measure();
+  apply(0, false);
+  preload(0);
+})();
+</script>
+</body>
+</html>

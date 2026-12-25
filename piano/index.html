@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="../ico/favicon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>网页电子琴 · 三排键盘</title>
+<style>
+  :root{
+    --bg1:#0b1020; --bg2:#161b33; --panel:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.14); --text:#e8ecff; --muted:#98a2c7;
+    --accent:#5eead4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text);
+    background:radial-gradient(1200px 700px at 15% -10%,#2b2358 0%,transparent 60%),
+               radial-gradient(900px 600px at 100% 100%,#0e4a5a 0%,transparent 55%),
+               linear-gradient(145deg,var(--bg1),var(--bg2));
+    padding:20px 14px 28px; user-select:none; -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{width:min(1100px,100%);margin:0 auto}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:clamp(23px,5vw,38px);letter-spacing:.04em;font-weight:800;
+     background:linear-gradient(90deg,#fff,#8be9fd 45%,#a5b4fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:12px;margin-top:5px;letter-spacing:.06em}
+  .badge{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 13px;font-size:11px;color:#c7d2fe;letter-spacing:.08em;backdrop-filter:blur(8px)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.4)}
+  .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .ctrl{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  select,button{font:inherit;font-size:12px;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer;transition:.18s}
+  select:hover,button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
+  button:active{transform:translateY(1px)}
+  .shift button{width:32px;padding:6px 0;font-size:16px;line-height:1}
+  input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
+  .val{min-width:26px;color:#fff;font-variant-numeric:tabular-nums}
+  .readout{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  #now{color:var(--accent);font-weight:700;font-size:15px;min-width:46px;text-align:right}
+  .keyboards{display:flex;flex-direction:column;gap:12px}
+  .octave-row{display:flex;flex-direction:column;gap:5px}
+  .row-label{align-self:flex-start;font-size:10px;letter-spacing:.16em;color:#9fb0e8;background:rgba(129,140,248,.14);border-radius:5px;padding:2px 8px}
+  .keyboard{position:relative;width:100%;height:clamp(106px,16.8vw,149px);display:flex;touch-action:none;
+            background:#0a0d18;border:6px solid #0a0d18;border-radius:12px;
+            box-shadow:inset 0 2px 12px rgba(0,0,0,.8)}
+  .key{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+       padding-bottom:6px;cursor:pointer;transition:background .07s,transform .07s,box-shadow .07s}
+  .white{flex:1;height:100%;background:linear-gradient(180deg,#fff 0%,#f1f4fb 72%,#d9dfee 100%);
+         border-right:1px solid #b9c1d4;border-radius:0 0 6px 6px;color:#38405c;z-index:1}
+  .white:last-of-type{border-right:none}
+  .white:hover{background:linear-gradient(180deg,#fff,#e6f7ff)}
+  .white.active{background:linear-gradient(180deg,#b8fff2,#66e3d0);transform:translateY(2px);
+                box-shadow:inset 0 -8px 18px rgba(20,180,160,.35)}
+  .black{position:absolute;top:0;height:62%;z-index:3;color:#cbd5ff;
+         background:linear-gradient(180deg,#3b425c 0%,#1c2032 60%,#090b13 100%);
+         border:1px solid #000;border-radius:0 0 6px 6px;box-shadow:0 5px 9px rgba(0,0,0,.55)}
+  .black:hover{background:linear-gradient(180deg,#4b567c,#121624)}
+  .black.active{background:linear-gradient(180deg,#3ddbc7,#0d8f85);transform:translateY(2px);
+                box-shadow:0 0 18px rgba(94,234,212,.6)}
+  .note{font-size:clamp(9px,1.5vw,12px);font-weight:700;opacity:.85}
+  .shortcut{font-size:clamp(8px,1.3vw,10px);margin-top:4px;padding:1px 4px;border-radius:4px;
+            background:rgba(90,100,140,.14);font-family:Consolas,monospace}
+  .black .shortcut{background:rgba(255,255,255,.12);color:#eef2ff}
+  .hint{margin-top:13px;display:flex;gap:8px 16px;flex-wrap:wrap;color:var(--muted);font-size:11px;line-height:1.7}
+  .hint kbd{font-family:Consolas,monospace;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#e5e7ff}
+  .sustain-on{color:var(--accent)!important;font-weight:700}
+  @media(max-width:600px){
+    html,body{height:100%;overflow:hidden}
+    body{padding:6px 6px 8px;height:100vh;height:100dvh;display:flex}
+    .app{height:100%;display:flex;flex-direction:column;gap:4px}
+    header{margin-bottom:0;align-items:center}
+    h1{font-size:19px}
+    .sub{font-size:9px;margin-top:2px}
+    .badge{display:none}
+    .panel{flex:1;min-height:0;display:flex;flex-direction:column;padding:7px;border-radius:10px}
+    .toolbar{gap:4px 6px;margin-bottom:5px}
+    .ctrl{font-size:10px;gap:4px}
+    select,button{font-size:10px;padding:3px 6px;border-radius:6px}
+    .shift button{width:24px;padding:2px 0;font-size:13px}
+    input[type=range]{width:62px}
+    .val{min-width:22px;font-size:10px}
+    .readout{margin-left:0;width:100%;font-size:10px}
+    #now{font-size:12px}
+    .keyboards{flex:1;min-height:0;gap:5px;justify-content:center}
+    .octave-row{gap:2px;flex:none}
+    .row-label{font-size:8px;padding:1px 5px;letter-spacing:.1em}
+    .keyboard{border-width:3px;height:clamp(86px,15.6vh,120px);border-radius:8px}
+    .key{padding-bottom:3px}
+    .note{font-size:9px}
+    .shortcut{font-size:8px;margin-top:2px;padding:0 3px}
+    .hint{margin-top:5px;font-size:9px;line-height:1.3;gap:2px 8px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>网页电子琴</h1>
+      <div class="sub">WEB PIANO · 三排键盘 · 手机可直接弹奏 · 支持滑音</div>
+    </div>
+    <div class="badge">3 ROWS × 12 KEYS · 可移调</div>
+  </header>
+
+  <div class="panel">
+    <div class="toolbar">
+      <label class="ctrl">音色
+        <select id="wave">
+          <option value="triangle">柔和三角波</option>
+          <option value="sine" selected>纯净正弦波</option>
+          <option value="square">复古方波</option>
+          <option value="sawtooth">明亮锯齿波</option>
+        </select>
+      </label>
+      <label class="ctrl">音量
+        <input id="volume" type="range" min="0" max="100" value="100">
+        <span class="val" id="volVal">100</span>
+      </label>
+      <div class="ctrl shift">音区
+        <button id="down" title="降低八度">−</button>
+        <span class="val" id="rangeLabel">C3–B5</span>
+        <button id="up" title="升高八度">+</button>
+      </div>
+      <div class="ctrl" id="sustainLabel">延音（空格）：关</div>
+      <button id="demo">▶ 演示</button>
+      <button id="stop">■ 停止</button>
+      <div class="readout">当前音符 <span id="now">—</span></div>
+    </div>
+
+    <div class="keyboards" id="keyboards"></div>
+
+    <div class="hint">
+      <span>👆 手指按住滑动可奏出滑音；每排一个八度，高音在上、低音在最下面，三排共 36 键</span>
+      <span>⌨️ 下排 <kbd>Z S X D C V G B H N J M</kbd> ／ 中排 <kbd>Q 2 W 3 E R 5 T 6 Y 7 U</kbd> ／ 上排 <kbd>8 9 0 - = I O P [ ] \ '</kbd></span>
+      <span>按住 <kbd>空格</kbd> 延音；点 <kbd>− / +</kbd> 可整体移调，扩展音域</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const BLACK=new Set([1,3,6,8,10]);
+  const KEYSETS=[
+    ['z','s','x','d','c','v','g','b','h','n','j','m'],
+    ['q','2','w','3','e','r','5','t','6','y','7','u'],
+    ['8','9','0','-','=','i','o','p','[',']','\\',"'"]
+  ];
+  const nameOf=m=>NAMES[m%12]+(Math.floor(m/12)-1);
+  const isWhite=m=>!BLACK.has(m%12);
+  const container=document.getElementById('keyboards');
+  const nowEl=document.getElementById('now'), rangeLabel=document.getElementById('rangeLabel');
+  const sustainLabel=document.getElementById('sustainLabel');
+  const waveSel=document.getElementById('wave'), volInput=document.getElementById('volume');
+  const volVal=document.getElementById('volVal');
+
+  let base=48;                       // C3
+  let keyToMidi={};
+  let ctx=null, master=null, sustain=false;
+  const holdCount=new Map();          // midi -> 同时按住的来源数（多指/键盘）
+  const sustained=new Set();
+  const voices=new Map(), pointerNotes=new Map();
+  const isHeld=m=>(holdCount.get(m)||0)>0;
+
+  function build(){
+    container.innerHTML=''; keyToMidi={};
+    for(let r=2;r>=0;r--){            // 高音在上、低音在最下面
+      const start=base+r*12;
+      const row=document.createElement('div'); row.className='octave-row';
+      const label=document.createElement('div'); label.className='row-label';
+      label.textContent=nameOf(start)+' — '+nameOf(start+11);
+      const board=document.createElement('div'); board.className='keyboard';
+      const whites=[], blacks=[]; let wi=0;
+      const whiteW=100/7, blackW=whiteW*.62;
+      for(let i=0;i<12;i++){
+        const m=start+i;
+        const el=document.createElement('div');
+        el.className='key '+(isWhite(m)?'white':'black');
+        el.dataset.midi=m;
+        const k=KEYSETS[r][i]; keyToMidi[k]=m;
+        el.innerHTML='<span class="note">'+nameOf(m)+'</span><span class="shortcut">'+k+'</span>';
+        if(isWhite(m)){ el.style.order=wi++; whites.push(el); }
+        else{
+          el.style.width=blackW+'%';
+          el.style.left=(wi*whiteW-blackW/2)+'%';
+          blacks.push(el);
+        }
+      }
+      whites.forEach(el=>board.appendChild(el));
+      blacks.forEach(el=>board.appendChild(el));
+      row.appendChild(label); row.appendChild(board); container.appendChild(row);
+    }
+    rangeLabel.textContent=nameOf(base)+'–'+nameOf(base+35);
+  }
+
+  function ensureAudio(){
+    if(ctx) return;
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain(); master.gain.value=volInput.value/100*.6;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-16; comp.knee.value=20; comp.ratio.value=4;
+    master.connect(comp); comp.connect(ctx.destination);
+  }
+
+  function createVoice(m){
+    const t=ctx.currentTime, type=waveSel.value;
+    const g=ctx.createGain(), filter=ctx.createBiquadFilter();
+    filter.type='lowpass'; filter.frequency.value=Math.min(9000,1200+m*22);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.32,t+.012);
+    g.gain.exponentialRampToValueAtTime(.18,t+.32);
+    const f=440*Math.pow(2,(m-69)/12);
+    const o1=ctx.createOscillator(), o2=ctx.createOscillator(), g2=ctx.createGain();
+    g2.gain.value=.35; o1.type=type; o2.type=type; o1.frequency.value=f; o2.frequency.value=f; o2.detune.value=7;
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(filter); filter.connect(master);
+    o1.start(t); o2.start(t); voices.set(m,{o1,o2,g});
+  }
+
+  function noteOn(m){
+    ensureAudio(); if(ctx.state==='suspended') ctx.resume();
+    if(sustained.has(m)){ sustained.delete(m); releaseVoice(m,.01); }
+    if(!voices.has(m)) createVoice(m);
+    holdCount.set(m,(holdCount.get(m)||0)+1);
+    setActive(m,true); nowEl.textContent=nameOf(m);
+  }
+
+  function noteOff(m){
+    const c=(holdCount.get(m)||0)-1;
+    if(c>0){ holdCount.set(m,c); return; }
+    holdCount.delete(m); setActive(m,false);
+    if(sustain) sustained.add(m); else releaseVoice(m,.22);
+  }
+
+  function releaseVoice(m,dur){
+    const v=voices.get(m); if(!v) return;
+    const t=ctx.currentTime;
+    v.g.gain.cancelScheduledValues(t);
+    v.g.gain.setValueAtTime(Math.max(v.g.gain.value,.0001),t);
+    v.g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    v.o1.stop(t+dur+.03); v.o2.stop(t+dur+.03); voices.delete(m);
+  }
+
+  function setActive(m,on){
+    container.querySelectorAll('[data-midi="'+m+'"]').forEach(el=>el.classList.toggle('active',on));
+  }
+
+  function setSustain(v){
+    sustain=v;
+    sustainLabel.textContent='延音（空格）：'+(v?'开':'关');
+    sustainLabel.classList.toggle('sustain-on',v);
+    if(!v) Array.from(sustained).forEach(m=>{sustained.delete(m);releaseVoice(m,.22)});
+  }
+
+  function stopAll(){
+    holdCount.clear(); sustained.clear();
+    Array.from(voices.keys()).forEach(m=>releaseVoice(m,.05));
+    container.querySelectorAll('.key.active').forEach(el=>el.classList.remove('active'));
+    nowEl.textContent='—';
+  }
+
+  function shift(d){
+    const nb=base+d*12;
+    if(nb<24||nb>72) return;
+    pointerNotes.clear(); stopAll(); base=nb; build();
+  }
+
+  container.addEventListener('pointerdown',e=>{
+    const el=e.target.closest('.key'); if(!el) return;
+    e.preventDefault();
+    const m=+el.dataset.midi;
+    pointerNotes.set(e.pointerId,m); noteOn(m);
+  });
+
+  // 手指/鼠标按住滑动时连续触发经过的琴键（滑音）
+  window.addEventListener('pointermove',e=>{
+    if(!pointerNotes.has(e.pointerId)) return;
+    const target=document.elementFromPoint(e.clientX,e.clientY);
+    const el=target && target.closest('.key');
+    if(!el) return;
+    const m=+el.dataset.midi, prev=pointerNotes.get(e.pointerId);
+    if(m===prev) return;
+    pointerNotes.set(e.pointerId,m);
+    noteOff(prev); noteOn(m);
+  },{passive:true});
+
+  function pointerEnd(e){
+    const m=pointerNotes.get(e.pointerId);
+    if(m!==undefined){ pointerNotes.delete(e.pointerId); noteOff(m); }
+  }
+  window.addEventListener('pointerup',pointerEnd);
+  window.addEventListener('pointercancel',pointerEnd);
+  window.addEventListener('blur',()=>{pointerNotes.clear();stopAll();setSustain(false)});
+
+  window.addEventListener('keydown',e=>{
+    if(e.target.matches('input,select,button')) return;
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)setSustain(true);return}
+    const k=e.key.toLowerCase();
+    if(!(k in keyToMidi)||e.repeat) return;
+    e.preventDefault(); noteOn(keyToMidi[k]);
+  });
+  window.addEventListener('keyup',e=>{
+    if(e.code==='Space'){setSustain(false);return}
+    const k=e.key.toLowerCase(); if(k in keyToMidi) noteOff(keyToMidi[k]);
+  });
+
+  volInput.addEventListener('input',()=>{
+    volVal.textContent=volInput.value;
+    if(master) master.gain.setTargetAtTime(volInput.value/100*.6,ctx.currentTime,.02);
+  });
+  document.getElementById('down').addEventListener('click',()=>shift(-1));
+  document.getElementById('up').addEventListener('click',()=>shift(1));
+
+  let timers=[];
+  function clearDemo(){ timers.forEach(clearTimeout); timers=[]; stopAll(); }
+  document.getElementById('stop').addEventListener('click',clearDemo);
+  document.getElementById('demo').addEventListener('click',()=>{
+    clearDemo(); ensureAudio();
+    const offsets=[0,4,7,4,0,4,7,12,9,7,4,0,2,5,9,5,2,5,9,12,
+                   11,7,4,7,11,14,12,11,7,4,0,4,7,12,7,4,0];
+    let t=0;
+    offsets.forEach((o,i)=>{
+      const m=base+12+o;
+      timers.push(setTimeout(()=>noteOn(m),t));
+      t+=i%4===3?340:170;
+      timers.push(setTimeout(()=>noteOff(m),t-35));
+    });
+    timers.push(setTimeout(clearDemo,t+400));
+  });
+
+  build();
+})();
+</script>
+</body>
+</html>

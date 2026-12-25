@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>欣菻Selin~</title>
+  <link rel="shortcut icon" href="./favicon.svg" />
+  <!-- Originally injected by Vite via JS imports; now bundled locally for the Python server -->
+  <link rel="stylesheet" href="./static/css/all.min.css" />
+  <link rel="stylesheet" href="./static/css/style.css" />
+</head>
+<body>
+  <div class="bg-layer" id="bgLayer"></div>
+
+  <div class="glass-player">
+    <div class="main-row">
+      <div class="left-cover">
+        <img src="" class="cover-image" id="coverImg" alt="cover" />
+      </div>
+      <div class="right-lyrics">
+        <div id="currentSongName" class="song-name"></div>
+        <div id="currentArtist" class="artist-name"></div>
+        <div class="lyrics-window" id="lyricsWin">
+          <div id="lyricsContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="mode-group" id="modeGroup">
+        <span class="mode-item active" id="modeBtn">随机播放</span>
+        <a class="icon-btn" id="fileBtn" href="../apk/" title="安卓APP"><i class="fab fa-android"></i></a>
+      </div>
+
+      <div class="bar-controls">
+        <button class="icon-btn" id="prevBtn"><i class="fas fa-step-backward"></i></button>
+        <button class="icon-btn play-btn" id="playPauseBtn"><i class="fas fa-play" id="playIcon"></i></button>
+        <button class="icon-btn" id="nextBtn"><i class="fas fa-step-forward"></i></button>
+      </div>
+
+      <div class="progress-wrap">
+        <span class="time" id="currentTime">00:00</span>
+        <div class="progress-bar-container" id="pContainer">
+          <div class="progress-bar" id="pBarBase">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+        <span class="time" id="totalTime">00:00</span>
+      </div>
+
+      <div class="bar-actions">
+        <button class="icon-btn" id="infoBtn" title="曲目信息"><i class="fas fa-info-circle"></i></button>
+        <button class="icon-btn" id="searchBtn" title="搜索曲目"><i class="fas fa-search"></i></button>
+        <button class="icon-btn" id="listBtn" title="播放列表"><i class="fas fa-list-ul"></i></button>
+      </div>
+    </div>
+
+    <div class="playlist-popup" id="playlistPopup">
+      <div id="listContent"></div>
+    </div>
+
+    <div class="search-popup" id="searchPopup">
+      <input type="text" id="searchInput" class="search-input" placeholder="搜索歌名或歌手" autocomplete="off" />
+      <div id="searchResults" class="search-results"></div>
+    </div>
+
+    <div class="info-popup" id="infoPopup">
+      <div class="info-title">曲目信息</div>
+      <div id="infoContent" class="info-content"></div>
+    </div>
+  </div>
+
+  <audio id="audioPlayer" preload="auto"></audio>
+  <script src="./static/js/cover.js" defer></script>
+  <script src="./static/js/main.js" defer></script>
+</body>
+</html>

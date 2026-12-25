@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>潮剧曲目单</title>
+<link rel="icon" href="../ico/favicon.ico">
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --text: #1f2430;
+    --muted: #2f323a;
+    --accent: #4f7cff;
+    --border: #EFBEB9;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171f;
+      --card: #1c2029;
+      --text: #e8ebf2;
+      --muted: #8b93a7;
+      --border: #566074;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 48px 24px;
+  }
+
+  header {
+    max-width: 1080px;
+    margin: 0 auto 32px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 20px;
+    letter-spacing: .5px;
+  }
+
+  .search {
+    width: 100%;
+    max-width: 420px;
+    padding: 12px 16px;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .search:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79, 124, 255, .15);
+  }
+
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    display: block;
+    padding: 20px;
+    text-decoration: none;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    transition: transform .18s, box-shadow .18s, border-color .18s;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .1);
+  }
+
+  .card .name {
+    display: block;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .card .desc {
+    display: block;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    padding: 60px 0;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .footer__rules {
+    max-width: 100%;
+    min-width: 0;              /* 防止 flex/grid 中被撑破 */
+    line-height: 1.5;
+    text-align: center;
+    overflow-wrap: break-word; /* 长名换行 */
+    white-space: pre-wrap;     /* 保留空格和换行，同时允许自动换行 */
+    margin: 0;
+  }
+
+  .tiny-font {
+    font-size: 0.75rem;        /* 建议结合实际可读性，不要过小 */
+    color: var(--text, #595959);
+  }
+</style>
+</head>
+
+<body>
+
+<header>
+  <img src="./logo/glapa.png" alt="" style="display:block; width:90%; height:auto;">
+  <h1></h1>
+  <h1>潮剧曲目单</h1>
+  <input id="search" class="search" type="search" placeholder="🔎搜索" autocomplete="off">
+</header>
+
+<main id="grid">
+
+  <!-- ===== 从这里开始，复制一个 <a> 块就是一个新条目 ===== -->
+
+  <a class="card" ><span class="name">三娘负屈未辨明（林洁）伴</span><span class="desc">001</span></a>
+  <a class="card" ><span class="name">三炷清香心一片（郑映玉）伴</span><span class="desc">002</span></a>
+  <a class="card" ><span class="name">不征战何来太平</span><span class="desc">003</span></a>
+  <a class="card" ><span class="name">不见征袍见囚衣（张怡凰、陈秦梦）</span><span class="desc">004</span></a>
+  <a class="card" ><span class="name">严冬过了春有讯_蔡映娜(右)</span><span class="desc">005</span></a>
+  <a class="card" ><span class="name">亲奉甘旨等来生（伴奏）-林碧芳_</span><span class="desc">006</span></a>
+  <a class="card" ><span class="name">从此丽影永成双（伴奏）</span><span class="desc">007</span></a>
+  <a class="card" ><span class="name">伴奏_一家骨肉诉亲情(张长城.张锡鸿)</span><span class="desc">008</span></a>
+  <a class="card" ><span class="name">伴奏_一封朝奏九重天(王流书)</span><span class="desc">009</span></a>
+  <a class="card" ><span class="name">伴奏_一幅画图明真相(蔡映娜、黄泽雄)</span><span class="desc">010</span></a>
+  <a class="card" ><span class="name">伴奏_一片心思化云烟(孙少华)</span><span class="desc">011</span></a>
+  <a class="card" ><span class="name">伴奏_一片至诚祷告神明（蔡植群、郑莎）</span><span class="desc">012</span></a>
+  <a class="card" ><span class="name">伴奏_一片赤诚可对天(王流书)</span><span class="desc">013</span></a>
+  <a class="card" ><span class="name">伴奏_一腔怨气恨难平(林燕云.林武燕)</span><span class="desc">014</span></a>
+  <a class="card" ><span class="name">伴奏_一草一木感情深(李玉兰)</span><span class="desc">015</span></a>
+  <a class="card" ><span class="name">伴奏_一见红痣昏了天(蔡映娜)</span><span class="desc">016</span></a>
+  <a class="card" ><span class="name">伴奏_三击掌《三击掌》</span><span class="desc">017</span></a>
+  <a class="card" ><span class="name">伴奏_三叩首(张怡凰)</span><span class="desc">018</span></a>
+  <a class="card" ><span class="name">伴奏_三称赞（杨舜平）</span><span class="desc">019</span></a>
+  <a class="card" ><span class="name">伴奏_上林一枝秀(林初发)</span><span class="desc">020</span></a>
+  <a class="card" ><span class="name">伴奏_不惧宦海风波生(林燕云)</span><span class="desc">021</span></a>
+  <a class="card" ><span class="name">伴奏_且借美酒壮胆气（林小丹）</span><span class="desc">022</span></a>
+  <a class="card" ><span class="name">伴奏_世事反复难遂愿(张桂坤、林洁)</span><span class="desc">023</span></a>
+  <a class="card" ><span class="name">伴奏_世道崎岖路多艰（吕文平_吴玉丹）</span><span class="desc">024</span></a>
+  <a class="card" ><span class="name">伴奏_两情相映共生辉(林燕云、王美芳)</span><span class="desc">025</span></a>
+  <a class="card" ><span class="name">伴奏_中秋赏月悦良辰(许佳娜)</span><span class="desc">026</span></a>
+  <a class="card" ><span class="name">伴奏_临别情依依(许佳娜)</span><span class="desc">027</span></a>
+  <a class="card" ><span class="name">伴奏_事到临头肝胆碎（林初发、张怡凰）</span><span class="desc">028</span></a>
+  <a class="card" ><span class="name">伴奏_井边会(姚璇秋、陈裕)</span><span class="desc">029</span></a>
+  <a class="card" ><span class="name">伴奏_亚仙陈情(王少瑜)</span><span class="desc">030</span></a>
+  <a class="card" ><span class="name">伴奏_京口良缘(李美贞、陈国来)</span><span class="desc">031</span></a>
+  <a class="card" ><span class="name">伴奏_京城会(陈俊苞.陈燕华)</span><span class="desc">032</span></a>
+  <a class="card" ><span class="name">伴奏_人正青春花正红（林初发）</span><span class="desc">033</span></a>
+  <a class="card" ><span class="name">伴奏_人生自古谁无死(张怡凰)</span><span class="desc">034</span></a>
+  <a class="card" ><span class="name">伴奏_人逢喜事心花开(张怡凰、林燕云)</span><span class="desc">035</span></a>
+  <a class="card" ><span class="name">伴奏_人间大义一肩担（林武燕）</span><span class="desc">036</span></a>
+  <a class="card" ><span class="name">伴奏_人非草木岂无情(林初发)</span><span class="desc">037</span></a>
+  <a class="card" ><span class="name">伴奏_今宵共订山海盟(林燕云)</span><span class="desc">038</span></a>
+  <a class="card" ><span class="name">伴奏_今朝有酒_小米</span><span class="desc">039</span></a>
+  <a class="card" ><span class="name">伴奏_仙凡情愫了结难(吴奕敏)</span><span class="desc">040</span></a>
+  <a class="card" ><span class="name">伴奏_任是无情也动人(林燕云)</span><span class="desc">041</span></a>
+  <a class="card" ><span class="name">伴奏_估我鸣冤负骨回(王丹)</span><span class="desc">042</span></a>
+  <a class="card" ><span class="name">伴奏_何日回邓洲(王锐光)</span><span class="desc">043</span></a>
+  <a class="card" ><span class="name">伴奏_你我皆是忠良后（李玉兰、林初发）</span><span class="desc">044</span></a>
+  <a class="card" ><span class="name">伴奏_八宝追夫(林初发、汤丽娟)</span><span class="desc">045</span></a>
+  <a class="card" ><span class="name">伴奏_再牵一次你的手</span><span class="desc">046</span></a>
+  <a class="card" ><span class="name">伴奏_再还相思百年情（李丹丽，林初发）</span><span class="desc">047</span></a>
+  <a class="card" ><span class="name">伴奏_凝聚真爱在人间</span><span class="desc">048</span></a>
+  <a class="card" ><span class="name">伴奏_几回惆怅念甄娘(李美贞)</span><span class="desc">049</span></a>
+  <a class="card" ><span class="name">伴奏_几番入梦作长游(刘小丽)</span><span class="desc">050</span></a>
+  <a class="card" ><span class="name">伴奏_出征人在话别声中(许云波、姚璇秋)</span><span class="desc">051</span></a>
+  <a class="card" ><span class="name">伴奏_刀落头断如长睡(陈鸿飞)</span><span class="desc">052</span></a>
+  <a class="card" ><span class="name">伴奏_刘永祭江(林初发)</span><span class="desc">053</span></a>
+  <a class="card" ><span class="name">伴奏_别仙桥-许佳娜_沈晓娜(右)</span><span class="desc">054</span></a>
+  <a class="card" ><span class="name">伴奏_别歌(刘小丽、陈学希)</span><span class="desc">055</span></a>
+  <a class="card" ><span class="name">伴奏_劝郎迁善-戴静梅_林荣金(右)</span><span class="desc">056</span></a>
+  <a class="card" ><span class="name">伴奏_包公会李后（许云波、林海英）</span><span class="desc">057</span></a>
+  <a class="card" ><span class="name">伴奏_北风紧催步履忙（李玉兰）</span><span class="desc">058</span></a>
+  <a class="card" ><span class="name">伴奏_十六年夫妻才团圆(黄盛典)</span><span class="desc">059</span></a>
+  <a class="card" ><span class="name">伴奏_十娘泣诉(刘小丽)</span><span class="desc">060</span></a>
+  <a class="card" ><span class="name">伴奏_十年相思苦断长（张怡凰、林初发）</span><span class="desc">061</span></a>
+  <a class="card" ><span class="name">伴奏_千秋万世流芳名~翁汉智-</span><span class="desc">062</span></a>
+  <a class="card" ><span class="name">伴奏_千里共婵娟(林丽丽)</span><span class="desc">063</span></a>
+  <a class="card" ><span class="name">伴奏_单丝独木计难成（林燕云）</span><span class="desc">064</span></a>
+  <a class="card" ><span class="name">伴奏_古道别</span><span class="desc">065</span></a>
+  <a class="card" ><span class="name">伴奏_只为君国把家抛(张长城)</span><span class="desc">066</span></a>
+  <a class="card" ><span class="name">伴奏_只待来生再续缘(许佳娜、蔡映娜)</span><span class="desc">067</span></a>
+  <a class="card" ><span class="name">伴奏_同宿同飞情意绵</span><span class="desc">068</span></a>
+  <a class="card" ><span class="name">伴奏_同把山河放眼量(张燕)</span><span class="desc">069</span></a>
+  <a class="card" ><span class="name">伴奏_含悲带愤诉真情(张长城)</span><span class="desc">070</span></a>
+  <a class="card" ><span class="name">伴奏_听罢祖母说红灯(张怡凰)</span><span class="desc">071</span></a>
+  <a class="card" ><span class="name">伴奏_告神（孙晓燕）</span><span class="desc">072</span></a>
+  <a class="card" ><span class="name">伴奏_喜乐阵阵颂吉祥(右)陈立君</span><span class="desc">073</span></a>
+  <a class="card" ><span class="name">伴奏_四郎别妻(江楚曼、李淑丽)</span><span class="desc">074</span></a>
+  <a class="card" ><span class="name">伴奏_四郎探母(林舜卿)</span><span class="desc">075</span></a>
+  <a class="card" ><span class="name">伴奏_圣母殿前诉冤情(张怡凰、陈立君)</span><span class="desc">076</span></a>
+  <a class="card" ><span class="name">伴奏_堂前敞心扉（张怡凰）</span><span class="desc">077</span></a>
+  <a class="card" ><span class="name">伴奏_塞外另谱忠义篇</span><span class="desc">078</span></a>
+  <a class="card" ><span class="name">伴奏_塞外思亲远(许云波)</span><span class="desc">079</span></a>
+  <a class="card" ><span class="name">伴奏_声声血泪声声情（张怡凰、丁佩红）</span><span class="desc">080</span></a>
+  <a class="card" ><span class="name">伴奏_夜赠锦袍心意真(王流书、吴奕敏)</span><span class="desc">081</span></a>
+  <a class="card" ><span class="name">伴奏_天南地北心一条(郑舜英、许佳娜)</span><span class="desc">082</span></a>
+  <a class="card" ><span class="name">伴奏_天涯海角心相连</span><span class="desc">083</span></a>
+  <a class="card" ><span class="name">伴奏_天理良心又何在(谢蓉)</span><span class="desc">084</span></a>
+  <a class="card" ><span class="name">伴奏_夫人且息怒(张长城、吴奕敏)</span><span class="desc">085</span></a>
+  <a class="card" ><span class="name">伴奏_夫妻团聚在此间(詹少君、蔡财旺)</span><span class="desc">086</span></a>
+  <a class="card" ><span class="name">伴奏_夫妻恩爱百年长（许隹娜）</span><span class="desc">087</span></a>
+  <a class="card" ><span class="name">伴奏_头顶青天擒虎狼</span><span class="desc">088</span></a>
+  <a class="card" ><span class="name">伴奏_奉养慈帏尉娘怀(林燕云、郑健英)</span><span class="desc">089</span></a>
+  <a class="card" ><span class="name">伴奏_奉赠玉簪表寸衷（右）林洁_许笑娜</span><span class="desc">090</span></a>
+  <a class="card" ><span class="name">伴奏_如花体态沐春熙ok</span><span class="desc">091</span></a>
+  <a class="card" ><span class="name">伴奏_妙兰并非无情义(蔡映娜、许佳娜)</span><span class="desc">092</span></a>
+  <a class="card" ><span class="name">伴奏_姐弟别(林初发、郑健英)短</span><span class="desc">093</span></a>
+  <a class="card" ><span class="name">伴奏_子寿怎能从实说(李美贞、陈国来)</span><span class="desc">094</span></a>
+  <a class="card" ><span class="name">伴奏_安得心上人儿还(林燕云)</span><span class="desc">095</span></a>
+  <a class="card" ><span class="name">伴奏_定欲与你结丝桐(林初发、吴奕敏)</span><span class="desc">096</span></a>
+  <a class="card" ><span class="name">伴奏_宝烛光焰照人间(王锐光、詹少君)</span><span class="desc">097</span></a>
+  <a class="card" ><span class="name">伴奏_实是刚烈好儿郎(林武燕、沈晓娜)</span><span class="desc">098</span></a>
+  <a class="card" ><span class="name">伴奏_寂寂深闺起风云(小米、幽幽梦幻)</span><span class="desc">099</span></a>
+  <a class="card" ><span class="name">伴奏_寒梅傲雪冠后宫（林槐.刘小丽）</span><span class="desc">100</span></a>
+  <a class="card" ><span class="name">伴奏_寡人奉孝送亲归(郑健英、林碧芳)</span><span class="desc">101</span></a>
+  <a class="card" ><span class="name">伴奏_对明月思婵娟(林燕云、张怡凰)</span><span class="desc">102</span></a>
+  <a class="card" ><span class="name">伴奏_尊一声大老爷（杨舜平）</span><span class="desc">103</span></a>
+  <a class="card" ><span class="name">伴奏_尊声嫂娘（黄泽雄、蔡映娜）</span><span class="desc">104</span></a>
+  <a class="card" ><span class="name">伴奏_屈打成招祸心藏(林燕云)</span><span class="desc">105</span></a>
+  <a class="card" ><span class="name">伴奏_岳家世代尽忠贞(林燕云)</span><span class="desc">106</span></a>
+  <a class="card" ><span class="name">伴奏_峰山叠叠(张长城)</span><span class="desc">107</span></a>
+  <a class="card" ><span class="name">伴奏_巨雷频炸风雨狂(林初发、张怡凰)</span><span class="desc">108</span></a>
+  <a class="card" ><span class="name">伴奏_康熙南巡(林初发)</span><span class="desc">109</span></a>
+  <a class="card" ><span class="name">伴奏_廻肠百结泪斑斑(林玉)</span><span class="desc">110</span></a>
+  <a class="card" ><span class="name">伴奏_往事如烟不可追(许佳娜)</span><span class="desc">111</span></a>
+  <a class="card" ><span class="name">伴奏_待將东阁迎春开（詹少君）</span><span class="desc">112</span></a>
+  <a class="card" ><span class="name">伴奏_徇私袒护（小米）</span><span class="desc">113</span></a>
+  <a class="card" ><span class="name">伴奏_心脉脉长盼待(李玉兰)</span><span class="desc">114</span></a>
+  <a class="card" ><span class="name">伴奏_怀珠思夫（涂燕玉_张泽英）</span><span class="desc">115</span></a>
+  <a class="card" ><span class="name">伴奏_思念屠炉(许淑娥)</span><span class="desc">116</span></a>
+  <a class="card" ><span class="name">伴奏_恩尘怨雾尽扫开(林初发)</span><span class="desc">117</span></a>
+  <a class="card" ><span class="name">伴奏_恩恩爱爱千万年(林燕云)</span><span class="desc">118</span></a>
+  <a class="card" ><span class="name">伴奏_恩情似水割不断</span><span class="desc">119</span></a>
+  <a class="card" ><span class="name">伴奏_愿亲人长欢寿百年(王少瑜)</span><span class="desc">120</span></a>
+  <a class="card" ><span class="name">伴奏_愿将芳魂逐清流(张怡凰)</span><span class="desc">121</span></a>
+  <a class="card" ><span class="name">伴奏_我本娥媚一蛇女(吴奕敏)</span><span class="desc">122</span></a>
+  <a class="card" ><span class="name">伴奏_我本是汉人大宋民</span><span class="desc">123</span></a>
+  <a class="card" ><span class="name">伴奏_执子之手与子偕老-林燕云_张怡凰(右)</span><span class="desc">124</span></a>
+  <a class="card" ><span class="name">伴奏_执法如山不回头（张长城）</span><span class="desc">125</span></a>
+  <a class="card" ><span class="name">伴奏_投江(黄晓佳、江楚曼等)</span><span class="desc">126</span></a>
+  <a class="card" ><span class="name">伴奏_报恩之心可烛天（小米）</span><span class="desc">127</span></a>
+  <a class="card" ><span class="name">伴奏_抬眼水天共一色(刘小丽、陈联忠)</span><span class="desc">128</span></a>
+  <a class="card" ><span class="name">伴奏_拜月华（张怡凰）</span><span class="desc">129</span></a>
+  <a class="card" ><span class="name">伴奏_捱冰顶雪头不低(王流书、陈晓霞)</span><span class="desc">130</span></a>
+  <a class="card" ><span class="name">伴奏_敬奉老母到百年-许佳娜_孙少华</span><span class="desc">131</span></a>
+  <a class="card" ><span class="name">伴奏_斩娥(张怡凰)</span><span class="desc">132</span></a>
+  <a class="card" ><span class="name">伴奏_断萧（林燕云）</span><span class="desc">133</span></a>
+  <a class="card" ><span class="name">伴奏_无力护花倍蒙羞(林燕云)</span><span class="desc">134</span></a>
+  <a class="card" ><span class="name">伴奏_无情不似多情苦(林丽丽、杜冰玲)</span><span class="desc">135</span></a>
+  <a class="card" ><span class="name">伴奏_日久更知真爱难-王美芳（右）</span><span class="desc">136</span></a>
+  <a class="card" ><span class="name">伴奏_旧情难忘（许隹娜、李玉兰）</span><span class="desc">137</span></a>
+  <a class="card" ><span class="name">伴奏_春柳梦断(吴奕敏)</span><span class="desc">138</span></a>
+  <a class="card" ><span class="name">伴奏_春风早度界牌关（许淑娜）</span><span class="desc">139</span></a>
+  <a class="card" ><span class="name">伴奏_春风践约（吴奕敏、林初发）</span><span class="desc">140</span></a>
+  <a class="card" ><span class="name">伴奏_是非黑白自可知（右</span><span class="desc">141</span></a>
+  <a class="card" ><span class="name">伴奏_月英苦守心已尽(蔡映娜、王锐光)</span><span class="desc">142</span></a>
+  <a class="card" ><span class="name">伴奏_望夜空皎月一碧(林初发、翁松梅)</span><span class="desc">143</span></a>
+  <a class="card" ><span class="name">伴奏_望夫君英灵鉴我心(刘小丽)</span><span class="desc">144</span></a>
+  <a class="card" ><span class="name">伴奏_木兰巡营(林丽丽)</span><span class="desc">145</span></a>
+  <a class="card" ><span class="name">伴奏_未度其德審其心(林洁)</span><span class="desc">146</span></a>
+  <a class="card" ><span class="name">伴奏_未曾饮酒心先醉（右</span><span class="desc">147</span></a>
+  <a class="card" ><span class="name">伴奏_未知相会在何时(张怡凰、丁佩红)</span><span class="desc">148</span></a>
+  <a class="card" ><span class="name">伴奏_未见连城画连城(蔡映娜)</span><span class="desc">149</span></a>
+  <a class="card" ><span class="name">伴奏_杜继祖询亲</span><span class="desc">150</span></a>
+  <a class="card" ><span class="name">伴奏_来世再把好梦圆(吴奕敏、黄映伟)</span><span class="desc">151</span></a>
+  <a class="card" ><span class="name">伴奏_来生来世结鸳鸯（右）叶双凤</span><span class="desc">152</span></a>
+  <a class="card" ><span class="name">伴奏_杨四郎思归(林初发)</span><span class="desc">153</span></a>
+  <a class="card" ><span class="name">伴奏_松涛松涛我的亲人(张怡凰)</span><span class="desc">154</span></a>
+  <a class="card" ><span class="name">伴奏_梁兄啊你何时才到我妆台（郑莎）</span><span class="desc">155</span></a>
+  <a class="card" ><span class="name">伴奏_梅亭冻雪(刘小丽)</span><span class="desc">156</span></a>
+  <a class="card" ><span class="name">伴奏_梅亭相会(刘小丽、陈学希)</span><span class="desc">157</span></a>
+  <a class="card" ><span class="name">伴奏_梅良玉思钗（许惠珊）</span><span class="desc">158</span></a>
+  <a class="card" ><span class="name">伴奏_梦里会郎在月宫(陈燕鸣)</span><span class="desc">159</span></a>
+  <a class="card" ><span class="name">伴奏_梦鸳鸯(林初发)</span><span class="desc">160</span></a>
+  <a class="card" ><span class="name">伴奏_欧阳庆别女（张桂坤）</span><span class="desc">161</span></a>
+  <a class="card" ><span class="name">伴奏_正是忠良报国时(王流书)</span><span class="desc">162</span></a>
+  <a class="card" ><span class="name">伴奏_正月点啊点灯笼(黄静华、陈树典)</span><span class="desc">163</span></a>
+  <a class="card" ><span class="name">伴奏_此恨绵绵天地间（张怡凰）</span><span class="desc">164</span></a>
+  <a class="card" ><span class="name">伴奏_此恨绵绵永难平（林初发）</span><span class="desc">165</span></a>
+  <a class="card" ><span class="name">伴奏_此番祝寿来江南(林槐、吴奕敏)</span><span class="desc">166</span></a>
+  <a class="card" ><span class="name">伴奏_母子相会九泉间(林燕云)</span><span class="desc">167</span></a>
+  <a class="card" ><span class="name">伴奏_母子相见倍相情(张泽英、涂燕玉)</span><span class="desc">168</span></a>
+  <a class="card" ><span class="name">伴奏_永记你恩情在心中</span><span class="desc">169</span></a>
+  <a class="card" ><span class="name">伴奏_求乞会母(李美贞、孙小华)</span><span class="desc">170</span></a>
+  <a class="card" ><span class="name">伴奏_沧桑变故志如磐（张怡凰）</span><span class="desc">171</span></a>
+  <a class="card" ><span class="name">伴奏_泣血倚闾数更漏(张怡凰)</span><span class="desc">172</span></a>
+  <a class="card" ><span class="name">伴奏_洗马桥(王锐光)</span><span class="desc">173</span></a>
+  <a class="card" ><span class="name">伴奏_流落为丐叹飘零(薛泽游、张泽英)</span><span class="desc">174</span></a>
+  <a class="card" ><span class="name">伴奏_海阔天空自在游(林燕云)</span><span class="desc">175</span></a>
+  <a class="card" ><span class="name">伴奏_深仇未报心如樊(吴衍四)</span><span class="desc">176</span></a>
+  <a class="card" ><span class="name">伴奏_深情一片出心田(郑健英、郑莎等)</span><span class="desc">177</span></a>
+  <a class="card" ><span class="name">伴奏_深情早已铭胸间(林初发、沈晓娜)</span><span class="desc">178</span></a>
+  <a class="card" ><span class="name">伴奏_清官难断家务事(张长城、张怡凰)</span><span class="desc">179</span></a>
+  <a class="card" ><span class="name">伴奏_满怀热血荡激情（林碧芳）</span><span class="desc">180</span></a>
+  <a class="card" ><span class="name">伴奏_满腹冤仇深似海(王少瑜)</span><span class="desc">181</span></a>
+  <a class="card" ><span class="name">伴奏_满腹酸楚有谁知（林初发）</span><span class="desc">182</span></a>
+  <a class="card" ><span class="name">伴奏_漫天盖地风雨淋(许绮丽)</span><span class="desc">183</span></a>
+  <a class="card" ><span class="name">伴奏_漫漫长夜愁万种</span><span class="desc">184</span></a>
+  <a class="card" ><span class="name">伴奏_灯遇(林初发.汤丽娟)</span><span class="desc">185</span></a>
+  <a class="card" ><span class="name">伴奏_爱歌(林初发、张怡凰)</span><span class="desc">186</span></a>
+  <a class="card" ><span class="name">伴奏_爱河滔滔恶浪起(张桂坤、陈立君)</span><span class="desc">187</span></a>
+  <a class="card" ><span class="name">伴奏_父女相会在潇湘(王流书、蔡映娜)</span><span class="desc">188</span></a>
+  <a class="card" ><span class="name">伴奏_牢狱坐穿惨难堪（右）</span><span class="desc">189</span></a>
+  <a class="card" ><span class="name">伴奏_犹似寒冬屋檐水（李玉兰）</span><span class="desc">190</span></a>
+  <a class="card" ><span class="name">伴奏_狱中歌(刘小丽、郑健英)</span><span class="desc">191</span></a>
+  <a class="card" ><span class="name">伴奏_玉梅命乖苦伶仃(林洁)</span><span class="desc">192</span></a>
+  <a class="card" ><span class="name">伴奏_玉莲心地自光明(蔡映娜、许淑婉)</span><span class="desc">193</span></a>
+  <a class="card" ><span class="name">伴奏_玉陨香消堪悲怜(林初发)</span><span class="desc">194</span></a>
+  <a class="card" ><span class="name">伴奏_生离死别情难尽（林燕云、张怡凰）</span><span class="desc">195</span></a>
+  <a class="card" ><span class="name">伴奏_生身之本功恩大_（右）翁汉智_欧阳丽英_</span><span class="desc">196</span></a>
+  <a class="card" ><span class="name">伴奏_百龄挂帅定边疆（林雄华）</span><span class="desc">197</span></a>
+  <a class="card" ><span class="name">伴奏_益春留伞(小米）</span><span class="desc">198</span></a>
+  <a class="card" ><span class="name">伴奏_相会唯在南柯中（小米）</span><span class="desc">199</span></a>
+  <a class="card" ><span class="name">伴奏_相伴永同心(林初发、蔡明晖)</span><span class="desc">200</span></a>
+  <a class="card" ><span class="name">伴奏_相抱对泣情意专(许笑娜、郑映玉)</span><span class="desc">201</span></a>
+  <a class="card" ><span class="name">伴奏_相逢何必曾相识（小米、幽幽梦幻）</span><span class="desc">202</span></a>
+  <a class="card" ><span class="name">伴奏_盼亲人（姚璇秋）</span><span class="desc">203</span></a>
+  <a class="card" ><span class="name">伴奏_盼爹归门闾(王少瑜)</span><span class="desc">204</span></a>
+  <a class="card" ><span class="name">伴奏_真情反遭无情害(李玉兰)</span><span class="desc">205</span></a>
+  <a class="card" ><span class="name">伴奏_知音就是眼前人(许佳娜、郑舜英)</span><span class="desc">206</span></a>
+  <a class="card" ><span class="name">伴奏_破雾重光再团圞(梦幻、小米)</span><span class="desc">207</span></a>
+  <a class="card" ><span class="name">伴奏_磨穿石磨待君来(郑健英)</span><span class="desc">208</span></a>
+  <a class="card" ><span class="name">伴奏_祝君再造艳阳天_（小米）</span><span class="desc">209</span></a>
+  <a class="card" ><span class="name">伴奏_神不安来心不宁（张长城）</span><span class="desc">210</span></a>
+  <a class="card" ><span class="name">伴奏_秋月昏昏秋夜长(蔡映娜)</span><span class="desc">211</span></a>
+  <a class="card" ><span class="name">伴奏_秋风秋云寄柔情(王少瑜、钟怡坤)</span><span class="desc">212</span></a>
+  <a class="card" ><span class="name">伴奏_粉妆楼(许淑娥)</span><span class="desc">213</span></a>
+  <a class="card" ><span class="name">伴奏_纵死也要把冤鸣</span><span class="desc">214</span></a>
+  <a class="card" ><span class="name">伴奏_终见春风桃李枝(王少瑜)</span><span class="desc">215</span></a>
+  <a class="card" ><span class="name">伴奏_结草含环报大恩(蔡映娜)</span><span class="desc">216</span></a>
+  <a class="card" ><span class="name">伴奏_统雄兵出西川(张长城)</span><span class="desc">217</span></a>
+  <a class="card" ><span class="name">伴奏_继祖上京遇嬷嬷_罗衫记</span><span class="desc">218</span></a>
+  <a class="card" ><span class="name">伴奏_绿萝银蕾待雪开(薛泽游、蔡映娜)</span><span class="desc">219</span></a>
+  <a class="card" ><span class="name">伴奏_翁媳夜行风雪中（小米）</span><span class="desc">220</span></a>
+  <a class="card" ><span class="name">伴奏_翔天鸿鹄来有志</span><span class="desc">221</span></a>
+  <a class="card" ><span class="name">伴奏_翘首盼夫早回还</span><span class="desc">222</span></a>
+  <a class="card" ><span class="name">伴奏_老牛舔犊父心怀(林柔佳、林碧芳)</span><span class="desc">223</span></a>
+  <a class="card" ><span class="name">伴奏_聒耳笙歌闹喧喧(林燕云)</span><span class="desc">224</span></a>
+  <a class="card" ><span class="name">伴奏_艳遇(谢紫榆、方沐榕)</span><span class="desc">225</span></a>
+  <a class="card" ><span class="name">伴奏_花好月圆春常临(郑舜英、蔡小玲)</span><span class="desc">226</span></a>
+  <a class="card" ><span class="name">伴奏_芳心无主神昏乱（张怡凰）</span><span class="desc">227</span></a>
+  <a class="card" ><span class="name">伴奏_芳心长慕英雄汉（张怡凰）</span><span class="desc">228</span></a>
+  <a class="card" ><span class="name">伴奏_苦尽甘来在眼前(小米）</span><span class="desc">229</span></a>
+  <a class="card" ><span class="name">伴奏_茫茫情天(林燕云)</span><span class="desc">230</span></a>
+  <a class="card" ><span class="name">伴奏_莫做枭心薄幸人(谢紫榆、江楚曼)</span><span class="desc">231</span></a>
+  <a class="card" ><span class="name">伴奏_菩萨明灯来指路(林燕云)</span><span class="desc">232</span></a>
+  <a class="card" ><span class="name">伴奏_蓝关雪(王流书)</span><span class="desc">233</span></a>
+  <a class="card" ><span class="name">伴奏_薛刚哭坟</span><span class="desc">234</span></a>
+  <a class="card" ><span class="name">伴奏_西施生长苎萝江（右）</span><span class="desc">235</span></a>
+  <a class="card" ><span class="name">伴奏_西湖山水还依旧（小米制作）</span><span class="desc">236</span></a>
+  <a class="card" ><span class="name">伴奏_要与梁兄双化蝶（吴奕敏、林初发）</span><span class="desc">237</span></a>
+  <a class="card" ><span class="name">伴奏_见旧人悲喜交并（林燕云）</span><span class="desc">238</span></a>
+  <a class="card" ><span class="name">伴奏_见物思人情倍伤（许隹娜）</span><span class="desc">239</span></a>
+  <a class="card" ><span class="name">伴奏_誓同生死不分开（林燕云）</span><span class="desc">240</span></a>
+  <a class="card" ><span class="name">伴奏_誓死不愿杀娇妻(林燕云、吴奕敏)</span><span class="desc">241</span></a>
+  <a class="card" ><span class="name">伴奏_让天下百姓常开颜(林初发、陈秦梦)</span><span class="desc">242</span></a>
+  <a class="card" ><span class="name">伴奏_诓尤（孙小华、吴少玲）</span><span class="desc">243</span></a>
+  <a class="card" ><span class="name">伴奏_诗词传世警人心(詹春湘、詹哓君)</span><span class="desc">244</span></a>
+  <a class="card" ><span class="name">伴奏_该悔改时当悔改(林初发、张长城)</span><span class="desc">245</span></a>
+  <a class="card" ><span class="name">伴奏_谁还西施重和庄(吴奕敏、陈楚卿)</span><span class="desc">246</span></a>
+  <a class="card" ><span class="name">伴奏_赛英陈情</span><span class="desc">247</span></a>
+  <a class="card" ><span class="name">伴奏_身在北国思家邦(郑舜英)</span><span class="desc">248</span></a>
+  <a class="card" ><span class="name">伴奏_身陷冤狱苦尽尝</span><span class="desc">249</span></a>
+  <a class="card" ><span class="name">伴奏_身陷囹圄傲骨挺</span><span class="desc">250</span></a>
+  <a class="card" ><span class="name">伴奏_辗转愁思难入睡</span><span class="desc">251</span></a>
+  <a class="card" ><span class="name">伴奏_辞师救母华山上(黄奕楷、蔡映娜)</span><span class="desc">252</span></a>
+  <a class="card" ><span class="name">伴奏_远避人世隐天涯(小米）</span><span class="desc">253</span></a>
+  <a class="card" ><span class="name">伴奏_迫写离书(方沐榕、谢紫榆)</span><span class="desc">254</span></a>
+  <a class="card" ><span class="name">伴奏_逃出樊笼消此灾(林初发)</span><span class="desc">255</span></a>
+  <a class="card" ><span class="name">伴奏_道旁堤岸柳依依</span><span class="desc">256</span></a>
+  <a class="card" ><span class="name">伴奏_遥望慈航渺茫茫（谢紫榆）</span><span class="desc">257</span></a>
+  <a class="card" ><span class="name">伴奏_遥祝父皇圣体安康(林燕云、林武燕)</span><span class="desc">258</span></a>
+  <a class="card" ><span class="name">伴奏_金山寺会唱</span><span class="desc">259</span></a>
+  <a class="card" ><span class="name">伴奏_金花牧羊（吴奕敏）</span><span class="desc">260</span></a>
+  <a class="card" ><span class="name">伴奏_金花送郎（林小丹、林洁）</span><span class="desc">261</span></a>
+  <a class="card" ><span class="name">伴奏_银花要把驸马招(吴奕敏)</span><span class="desc">262</span></a>
+  <a class="card" ><span class="name">伴奏_锦绣尊荣难改志</span><span class="desc">263</span></a>
+  <a class="card" ><span class="name">伴奏_镣铐锁身铁窗寒--王美芳</span><span class="desc">264</span></a>
+  <a class="card" ><span class="name">伴奏_阴魂不散在柴房(林洁、陈树典)</span><span class="desc">265</span></a>
+  <a class="card" ><span class="name">伴奏_阿母等了十六年(刘小丽)</span><span class="desc">266</span></a>
+  <a class="card" ><span class="name">伴奏_陷冤狱悲愤难平（林小丹）</span><span class="desc">267</span></a>
+  <a class="card" ><span class="name">伴奏_难舍红颜美娇妻(王锐光、陈立君)</span><span class="desc">268</span></a>
+  <a class="card" ><span class="name">伴奏_难解难分意彷徨(林初发)</span><span class="desc">269</span></a>
+  <a class="card" ><span class="name">伴奏_霸王别姬(林丽丽、游志杰)</span><span class="desc">270</span></a>
+  <a class="card" ><span class="name">伴奏_霹雳一声当头响(林初发)</span><span class="desc">271</span></a>
+  <a class="card" ><span class="name">伴奏_青史垂名万古扬(刘小丽、陈秦梦)</span><span class="desc">272</span></a>
+  <a class="card" ><span class="name">伴奏_面对曹娥心黯然(陈立君)</span><span class="desc">273</span></a>
+  <a class="card" ><span class="name">伴奏_韩文公冻雪（张长城）</span><span class="desc">274</span></a>
+  <a class="card" ><span class="name">伴奏_韶华不再宜自珍（小米）</span><span class="desc">275</span></a>
+  <a class="card" ><span class="name">伴奏_马老师细语谈古人(林初发)</span><span class="desc">276</span></a>
+  <a class="card" ><span class="name">伴奏_骨肉相逢庆团圆OK版</span><span class="desc">277</span></a>
+  <a class="card" ><span class="name">伴奏_高山流水故乡情余琼莹</span><span class="desc">278</span></a>
+  <a class="card" ><span class="name">伴奏_鸳谱错安排(姚璇秋)</span><span class="desc">279</span></a>
+  <a class="card" ><span class="name">伴奏_黄楷练、梦幻-追来禅房情相招（左右声道）</span><span class="desc">280</span></a>
+  <a class="card" ><span class="name">伴奏_黄金哪能买双眼(蔡映娜)</span><span class="desc">281</span></a>
+  <a class="card" ><span class="name">共为圣朝挽狂澜</span><span class="desc">282</span></a>
+  <a class="card" ><span class="name">千万心意寄此酒</span><span class="desc">283</span></a>
+  <a class="card" ><span class="name">卧龙山上别有春</span><span class="desc">284</span></a>
+  <a class="card" ><span class="name">双回窑-许绮丽_林初发(伴奏)</span><span class="desc">285</span></a>
+  <a class="card" ><span class="name">叔嫂情同情骨肉伴奏</span><span class="desc">286</span></a>
+  <a class="card" ><span class="name">只望双双渡鹊桥</span><span class="desc">287</span></a>
+  <a class="card" ><span class="name">只求圣心明如烛</span><span class="desc">288</span></a>
+  <a class="card" ><span class="name">只见石碑路又迷</span><span class="desc">289</span></a>
+  <a class="card" ><span class="name">可恨兄长心太狠</span><span class="desc">290</span></a>
+  <a class="card" ><span class="name">夫妻相守到百年</span><span class="desc">291</span></a>
+  <a class="card" ><span class="name">延宗续祖_伴奏</span><span class="desc">292</span></a>
+  <a class="card" ><span class="name">录屏_不道身世礼不宜</span><span class="desc">293</span></a>
+  <a class="card" ><span class="name">录屏_他日除奸慰九泉</span><span class="desc">294</span></a>
+  <a class="card" ><span class="name">录屏_往事历历涌心头</span><span class="desc">295</span></a>
+  <a class="card" ><span class="name">录屏_恕儿未曾细禀告</span><span class="desc">296</span></a>
+  <a class="card" ><span class="name">录屏_我当振作慰相知</span><span class="desc">297</span></a>
+  <a class="card" ><span class="name">录屏_我本吴郡御史女</span><span class="desc">298</span></a>
+  <a class="card" ><span class="name">录屏_留与双亲慰寂寥</span><span class="desc">299</span></a>
+  <a class="card" ><span class="name">彩楼选婿_伴奏_</span><span class="desc">300</span></a>
+  <a class="card" ><span class="name">心化莲蓬有谁知</span><span class="desc">301</span></a>
+  <a class="card" ><span class="name">心悬故国千里遥</span><span class="desc">302</span></a>
+  <a class="card" ><span class="name">忆往事孟赢怨恨深-王美芳_张怡凰</span><span class="desc">303</span></a>
+  <a class="card" ><span class="name">恕我无力解倒悬（陈银惠）</span><span class="desc">304</span></a>
+  <a class="card" ><span class="name">手挽儿夫不放开</span><span class="desc">305</span></a>
+  <a class="card" ><span class="name">打金枝</span><span class="desc">306</span></a>
+  <a class="card" ><span class="name">报答殿下千般情_伴奏</span><span class="desc">307</span></a>
+  <a class="card" ><span class="name">旧恨难移</span><span class="desc">308</span></a>
+  <a class="card" ><span class="name">春风有情临山寨（张怡凰）</span><span class="desc">309</span></a>
+  <a class="card" ><span class="name">有何遗愿对娘言</span><span class="desc">310</span></a>
+  <a class="card" ><span class="name">望你仗义来相帮伴奏乐</span><span class="desc">311</span></a>
+  <a class="card" ><span class="name">来生再续未了情</span><span class="desc">312</span></a>
+  <a class="card" ><span class="name">楼台会(伴奏）</span><span class="desc">313</span></a>
+  <a class="card" ><span class="name">海瑞平冤_伴奏</span><span class="desc">314</span></a>
+  <a class="card" ><span class="name">潇湘夜遇消声</span><span class="desc">315</span></a>
+  <a class="card" ><span class="name">狱中会姐(幽幽梦幻、小米)</span><span class="desc">316</span></a>
+  <a class="card" ><span class="name">玉麒麟_伴奏</span><span class="desc">317</span></a>
+  <a class="card" ><span class="name">生生死死不动摇_（伴奏）</span><span class="desc">318</span></a>
+  <a class="card" ><span class="name">画中有话_伴奏</span><span class="desc">319</span></a>
+  <a class="card" ><span class="name">真情融化冰千丈（伴奏）</span><span class="desc">320</span></a>
+  <a class="card" ><span class="name">破镜重圆人团圆-林碧芳(伴奏)</span><span class="desc">321</span></a>
+  <a class="card" ><span class="name">让我再看你一眼</span><span class="desc">322</span></a>
+  <a class="card" ><span class="name">误作夫郎负情义</span><span class="desc">323</span></a>
+  <a class="card" ><span class="name">采药济世登华山（乐谱）</span><span class="desc">324</span></a>
+  <a class="card" ><span class="name">金霞瑞霭贺岁来-林碧芳(伴奏)</span><span class="desc">325</span></a>
+  <a class="card" ><span class="name">长命百岁享康宁</span><span class="desc">326</span></a>
+  <a class="card" ><span class="name">陈婷婷_草桥结拜</span><span class="desc">327</span></a>
+  <a class="card" ><span class="name">雷锋塔下消声（小米）</span><span class="desc">328</span></a>
+  <a class="card" ><span class="name">面对妆台暗伤叹伴</span><span class="desc">329</span></a>
+  <a class="card" ><span class="name">风啊风(王少瑜)</span><span class="desc">330</span></a>
+
+  <!-- ===== 复制到这里结束 ===== -->
+
+</main>
+
+<footer class="footer">
+  <div class="tiny-font footer__rules">
+    <p>--------      ©  SELIN's HOME      --------</p>
+  </div>
+</footer>
+
+<script>
+  const search = document.getElementById('search');
+  const grid = document.getElementById('grid');
+  const cards = Array.from(grid.querySelectorAll('.card'));
+
+  search.addEventListener('input', () => {
+    const kw = search.value.trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach(card => {
+      const text = card.textContent.toLowerCase() + ' ' + (card.getAttribute('href')||'').toLowerCase();
+      const show = text.includes(kw);
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+
+    // 无结果提示
+    let empty = grid.querySelector('.empty');
+    if (visible === 0) {
+      if (!empty) {
+        empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = '没有匹配的条目';
+        grid.appendChild(empty);
+      }
+    } else if (empty) {
+      empty.remove();
+    }
+  });
+</script>
+
+</body>
+</html>
