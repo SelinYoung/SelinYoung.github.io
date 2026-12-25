@@ -45,6 +45,11 @@
     text-decoration: underline;
     font-size: 15px;
   }
+  ul.file-list .subtitle {
+    margin-top: 2px;
+    color: #666;
+    font-size: 12px;
+  }
   .status {
     padding: 24px 0;
     color: #666;
@@ -106,30 +111,59 @@
     );
   }
 
-  function renderList(names) {
+  // 读取 info.json 的 app 数组作为版本清单（不依赖服务器目录索引）
+  async function loadInfoEntries() {
+    try {
+      const infoUrl = new URL(isInSourceDir ? '../info.json' : './info.json', location.href).href;
+      const resp = await fetch(infoUrl, { cache: 'no-store' });
+      if (!resp.ok) return [];
+
+      const data = await resp.json();
+      const arr = Array.isArray(data && data.app) ? data.app : [];
+      return arr
+        .filter((entry) => entry && typeof entry === 'object')
+        .map((entry) => ({
+          name: typeof entry.name === 'string' ? entry.name.trim() : '',
+          vers: typeof entry.vers === 'string' ? entry.vers.trim() : '',
+          file: typeof entry.file === 'string' ? entry.file.trim().replace(/^\.\//, '') : ''
+        }))
+        .filter((entry) => entry.file);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function renderList(items) {
     listEl.innerHTML = '';
-    if (!names.length) {
+    if (!items.length) {
       statusEl.className = 'status error';
       statusEl.textContent = '/source 目录下没有可列出的文件。';
       return;
     }
 
-    names.forEach((name) => {
+    items.forEach((item) => {
       const li = document.createElement('li');
       const a = document.createElement('a');
 
       // 基本 <a href="..."> 元素
-      a.href = SOURCE_DIR + encodePath(name);
-      a.textContent = name;
+      a.href = SOURCE_DIR + encodePath(item.file);
+      a.textContent = item.name || item.file;
       a.target = '_blank';
       a.rel = 'noopener';
-
       li.appendChild(a);
+
+      if (item.vers) {
+        const sub = document.createElement('div');
+        sub.className = 'subtitle';
+        sub.textContent = '版本 ' + item.vers;
+        li.appendChild(sub);
+      }
+
       listEl.appendChild(li);
     });
 
     statusEl.className = 'status';
-    statusEl.textContent = `共 ${names.length} 个版本`;
+    statusEl.textContent = `共 ${items.length} 个版本`;
   }
 
   // 读取 files.json / manifest.json / list.json
@@ -245,10 +279,17 @@
     statusEl.textContent = '正在读取 /source 下的文件...';
     listEl.innerHTML = '';
 
-    // 1. 先尝试清单文件
+    // 1. 优先使用 info.json 的 app 数组（不依赖服务器目录索引）
+    const entries = await loadInfoEntries();
+    if (entries.length) {
+      renderList(entries);
+      return;
+    }
+
+    // 2. 回退：尝试清单文件
     let names = await loadFromManifest();
 
-    // 2. 再尝试目录索引
+    // 3. 回退：解析目录索引（IIS 开启目录浏览时）
     if (!names.length) {
       const found = [];
       await scanDir(sourceBaseUrl, found, 0, new Set());
@@ -258,16 +299,15 @@
     if (!names.length) {
       statusEl.className = 'status error';
       statusEl.innerHTML =
-        '未能读取 /source 文件列表。纯静态页面无法在服务器未开启目录索引时枚举文件。' +
-        '请在 <code>' + SOURCE_DIR + 'files.json</code> 中写入文件名数组，例如：' +
-        '<br><code>["SCAN7260.pdf","SCAN7259.pdf"]</code>' +
+        '未能读取 /source 文件列表。请在 <code>info.json</code> 中写入 app 数组，例如：' +
+        '<br><code>{"app":[{"name":"名称","vers":"1.0.0","file":"文件名.apk"}]}</code>' +
         '<br>或让服务器开启目录浏览后刷新本页。';
       return;
     }
 
     // 按文件名倒序
     names = sortNamesDesc(names);
-    renderList(names);
+    renderList(names.map((name) => ({ file: name, name: name })));
   }
 
   load();

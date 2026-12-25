@@ -142,13 +142,13 @@
     return String(path).replace(/\.[^./\\]+$/, '');
   }
 
-  // 读取同路径下的 info.json，按 app 数组的 {name, info, icon?} 建立说明与图标映射
+  // 读取 info.json 的 app 数组：既作为文件清单（file 字段），也提供说明与图标
   async function loadInfo() {
-    const map = Object.create(null);
+    const result = { entries: [], map: Object.create(null) };
     try {
       const infoUrl = new URL(isInSourceDir ? '../info.json' : './info.json', location.href).href;
       const resp = await fetch(infoUrl, { cache: 'no-store' });
-      if (!resp.ok) return map;
+      if (!resp.ok) return result;
 
       const data = await resp.json();
       const arr = Array.isArray(data && data.app) ? data.app : [];
@@ -157,31 +157,34 @@
         const name = typeof entry.name === 'string' ? entry.name.trim() : '';
         const info = typeof entry.info === 'string' ? entry.info.trim() : '';
         const icon = typeof entry.icon === 'string' ? entry.icon.trim() : '';
-        if (name) map[name] = { info, icon };
+        const file = typeof entry.file === 'string' ? entry.file.trim().replace(/^\.\//, '') : '';
+        if (name) result.map[name] = { info, icon };
+        if (file) {
+          result.entries.push({ name, file, info, icon });
+        }
       });
     } catch (e) {}
-    return map;
+    return result;
   }
 
-  function renderList(names, infoMap) {
+  function renderList(items) {
     listEl.innerHTML = '';
-    if (!names.length) {
+    if (!items.length) {
       statusEl.className = 'status error';
       statusEl.textContent = '/source 目录下没有可列出的文件。';
       return;
     }
 
-    names.forEach((name) => {
+    items.forEach((item) => {
       const li = document.createElement('li');
-      const title = stripExtension(name);
+      const title = item.name || stripExtension(item.file);
       const key = title.split('/').pop();
-      const entry = infoMap[key] || {};
 
       // 左侧正方形图标：优先 info.json 的 icon 字段，否则用 icons/<名称>.png
       const img = document.createElement('img');
       img.className = 'app-icon';
       img.alt = '';
-      img.src = entry.icon || ICON_DIR + encodeURIComponent(key) + '.png';
+      img.src = item.icon || ICON_DIR + encodeURIComponent(key) + '.png';
       img.onerror = function () {
         if (this.src !== DEFAULT_ICON) {
           this.onerror = null;
@@ -194,17 +197,17 @@
       body.className = 'app-body';
 
       const a = document.createElement('a');
-      a.href = SOURCE_DIR + encodePath(name);
+      a.href = SOURCE_DIR + encodePath(item.file);
       a.textContent = title;
       a.target = '_blank';
       a.rel = 'noopener';
       body.appendChild(a);
 
       // 按名称匹配 info.json 中的 info 字段，作为副标题
-      if (entry.info) {
+      if (item.info) {
         const sub = document.createElement('div');
         sub.className = 'subtitle';
-        sub.textContent = entry.info;
+        sub.textContent = item.info;
         body.appendChild(sub);
       }
 
@@ -213,7 +216,7 @@
     });
 
     statusEl.className = 'status';
-    statusEl.textContent = `共 ${names.length} 款 APP`;
+    statusEl.textContent = `共 ${items.length} 款 APP`;
   }
 
   // 读取 files.json / manifest.json / list.json
@@ -329,12 +332,18 @@
     statusEl.textContent = '正在读取 /source 下的文件...';
     listEl.innerHTML = '';
 
-    const infoPromise = loadInfo();
+    const info = await loadInfo();
 
-    // 1. 先尝试清单文件
+    // 1. 优先使用 info.json 的 app 数组（不依赖服务器目录索引）
+    if (info.entries.length) {
+      renderList(info.entries);
+      return;
+    }
+
+    // 2. 回退：尝试清单文件
     let names = await loadFromManifest();
 
-    // 2. 再尝试目录索引
+    // 3. 回退：解析目录索引（IIS 开启目录浏览时）
     if (!names.length) {
       const found = [];
       await scanDir(sourceBaseUrl, found, 0, new Set());
@@ -344,16 +353,18 @@
     if (!names.length) {
       statusEl.className = 'status error';
       statusEl.innerHTML =
-        '未能读取 /source 文件列表。纯静态页面无法在服务器未开启目录索引时枚举文件。' +
-        '请在 <code>' + SOURCE_DIR + 'files.json</code> 中写入文件名数组，例如：' +
-        '<br><code>["SCAN7260.pdf","SCAN7259.pdf"]</code>' +
+        '未能读取 /source 文件列表。请在 <code>info.json</code> 中写入 app 数组，例如：<br>' +
+        '<code>{"app":[{"name":"名称","file":"文件名.apk","info":"说明"}]}</code>' +
         '<br>或让服务器开启目录浏览后刷新本页。';
       return;
     }
 
-    // 按文件名倒序
+    // 按文件名倒序，并套用 info.json 的说明/图标
     names = sortNamesDesc(names);
-    renderList(names, await infoPromise);
+    renderList(names.map((name) => {
+      const key = stripExtension(name).split('/').pop();
+      return Object.assign({ file: name, name: key }, info.map[key] || {});
+    }));
   }
 
   load();
