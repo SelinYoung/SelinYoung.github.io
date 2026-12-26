@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-自动提取 APK 启动图标到 icons/<APP名称>.png，并同步更新 info.json
+自动提取 APK 启动图标到 icons/，并同步更新 info.json
+
+info.json 新格式（app 数组即文件清单，index.html 直接用 file 字段拼下载链接）：
+    {
+        "app": [
+            {"name": "显示名称", "info": "功能说明", "file": "文件名.apk", "icon": "icons/可选.png"}
+        ]
+    }
+其中 file 是相对于 source/ 的 APK 文件名；name 用于页面标题与默认图标名
+（icons/<name>.png），可省略 icon 字段。
 
 用法：
     python extract_icons.py                 # 扫描 source/*.apk，已有图标跳过，补充 info.json 条目
@@ -384,12 +393,8 @@ class Extractor:
             return '完成（合成自适应图标）'
 
 
-def update_info_json(apks):
-    """按 source/*.apk 同步 info.json：仅为缺失的 APK 追加 {name, info: ""} 条目。
-
-    网页 index.html 按 APK 文件名（不含 .apk）匹配 info.json 的 app[].name；
-    已有 name 对应的条目（含 info 说明）一律不改动，保留人工填写的内容与顺序。
-    """
+def load_info_json():
+    """读取 info.json，返回 (data, items)，确保 data['app'] 为列表"""
     info_path = BASE / 'info.json'
     try:
         data = json.loads(info_path.read_text(encoding='utf-8')) if info_path.is_file() else {}
@@ -401,29 +406,86 @@ def update_info_json(apks):
     if not isinstance(items, list):
         items = []
     data['app'] = items
+    return data, items
 
-    by_name = set()
+
+def norm_file(value):
+    """把 info.json 中的 file 字段规范化为相对 source/ 的路径"""
+    if not isinstance(value, str):
+        return ''
+    value = value.strip().replace('\\', '/')
+    if value.lower().startswith('source/'):
+        value = value[len('source/'):]
+    while value.startswith('./'):
+        value = value[2:]
+    return value
+
+
+def icon_path_for(apk, items):
+    """按 info.json 条目决定图标输出路径，与 index.html 的图标查找规则一致"""
     for entry in items:
-        if isinstance(entry, dict) and isinstance(entry.get('name'), str):
-            by_name.add(entry['name'])
-    added = 0
-    for apk in apks:
-        name = apk.stem
-        if name in by_name:
+        if not isinstance(entry, dict):
             continue
-        items.append({'name': name, 'info': ''})
-        by_name.add(name)
+        f = norm_file(entry.get('file'))
+        if f != apk.name and not (not f and entry.get('name') == apk.stem):
+            continue
+        # 若人工指定了 icon 字段（如 icons/xxx.png），直接写入该路径
+        icon = entry.get('icon')
+        if isinstance(icon, str) and icon.strip():
+            p = Path(icon.strip().replace('\\', '/'))
+            if p.is_absolute():
+                return p
+            if p.parts and p.parts[0].lower() == 'icons':
+                return BASE / p
+            return ICON_DIR / p
+        name = entry.get('name')
+        if isinstance(name, str) and name.strip():
+            return ICON_DIR / (name.strip() + '.png')
+        break
+    return ICON_DIR / (apk.stem + '.png')
+
+
+def update_info_json(apks, data, items):
+    """按 source/*.apk 同步 info.json 的 app 数组。
+
+    以 file 字段匹配已有条目（旧格式无 file 时按 name == apk.stem 兼容并补写 file），
+    保留已有条目的 name / info / icon 与顺序，仅为缺失的 APK 追加
+    {"name": "<文件名>", "info": "", "file": "<文件名>.apk"}。
+    """
+    known_files = {norm_file(e.get('file')) for e in items if isinstance(e, dict)}
+    added = 0
+    backfilled = 0
+    for apk in apks:
+        if apk.name in known_files:
+            continue
+        # 兼容旧格式：name 与 APK 文件名一致但缺少 file 字段时补写 file
+        matched = None
+        for entry in items:
+            if (
+                isinstance(entry, dict)
+                and not norm_file(entry.get('file'))
+                and entry.get('name') == apk.stem
+            ):
+                matched = entry
+                break
+        if matched is not None:
+            matched['file'] = apk.name
+            known_files.add(apk.name)
+            backfilled += 1
+            continue
+        items.append({'name': apk.stem, 'info': '', 'file': apk.name})
+        known_files.add(apk.name)
         added += 1
 
-    if added:
-        info_path.write_text(
+    if added or backfilled:
+        (BASE / 'info.json').write_text(
             json.dumps(data, ensure_ascii=False, indent=4) + '\n', encoding='utf-8'
         )
-    return len(items), added
+    return len(items), added, backfilled
 
 
 def main():
-    parser = argparse.ArgumentParser(description='从 source/*.apk 自动提取图标到 icons/，并同步 info.json')
+    parser = argparse.ArgumentParser(description='从 source/*.apk 自动提取图标到 icons/，并按新格式同步 info.json')
     parser.add_argument('--force', action='store_true', help='覆盖已存在的图标')
     parser.add_argument('--size', type=int, default=192, help='自适应图标输出尺寸（默认 192）')
     parser.add_argument('--aapt2', help='aapt2.exe 路径')
@@ -443,22 +505,27 @@ def main():
         print(f'{SOURCE_DIR} 下没有 APK 文件')
         return 0
 
+    data, items = load_info_json()
     ex = Extractor(aapt2, browser, args.size)
     for apk in apks:
-        out = ICON_DIR / (apk.stem + '.png')
+        out = icon_path_for(apk, items)
+        out.parent.mkdir(exist_ok=True)
         if out.exists() and not args.force:
-            print(f'{apk.name} -> 已存在，跳过（需覆盖请加 --force）')
+            print(f'{apk.name} -> {out.relative_to(BASE).as_posix()} 已存在，跳过（需覆盖请加 --force）')
             continue
         try:
             result = ex.extract(apk, out)
-            print(f'{apk.name} -> {out.name} : {result}')
+            print(f'{apk.name} -> {out.relative_to(BASE).as_posix()} : {result}')
         except Exception as e:
             print(f'{apk.name} -> 失败: {e}')
             if out.exists():
                 out.unlink()
 
-    count, added = update_info_json(apks)
-    print(f'info.json -> 共 {count} 个条目，新增 {added} 个（已有条目的 info 保持不变）')
+    count, added, backfilled = update_info_json(apks, data, items)
+    print(
+        f'info.json -> 共 {count} 个条目，新增 {added} 个，'
+        f'补齐 file 字段 {backfilled} 个（已有条目的 name/info 保持不变）'
+    )
     return 0
 
 
