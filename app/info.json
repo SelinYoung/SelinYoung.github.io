@@ -3,27 +3,32 @@
         {
             "name": "APP使用量",
             "info": "📊读取系统记录信息，展示各个APP使用情况",
-            "file":"APP使用量.apk"
+            "file": "APP使用量.apk"
         },
         {
             "name": "CPU使用量",
             "info": "⏳CPU监测工具，基于cpuidle计算各核心占用率",
-            "file":"CPU使用量.apk"
+            "file": "CPU使用量.apk"
         },
         {
             "name": "HelloBattery",
             "info": "🔋电池监测工具，关注电池数据，呵护电池健康",
-            "file":"HelloBattery.apk"
+            "file": "HelloBattery.apk"
         },
         {
             "name": "随风记",
             "info": "💰离线记账工具，数据存于本地，保障隐私安全",
-            "file":"随风记.apk"
+            "file": "随风记.apk"
         },
         {
             "name": "SelinPlayer",
             "info": "基于本地/内网/公网服务的音乐软件，高音质",
-            "file":"SelinPlayer.apk"
+            "file": "SelinPlayer.apk"
+        },
+        {
+            "name": "PowerIR",
+            "info": "专用于电脑机箱的遥控开机APP，可定制键码",
+            "file": "PowerIR.apk"
         }
     ]
 }

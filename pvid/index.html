@@ -559,39 +559,98 @@
    * ============================================================ */
   let activeScan = null;
 
-  async function startScan(videoEl, hintEl, cancelBtn, onText) {
-    stopActiveScan();
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-      audio: false
-    });
-    videoEl.srcObject = stream;
-    videoEl.classList.remove('hidden');
-    hintEl.classList.remove('hidden');
-    cancelBtn.classList.remove('hidden');
-    await videoEl.play();
+  // 把 getUserMedia / play() 的异常翻译成可读提示
+  function camErrorText(e) {
+    const name = e && e.name;
+    if (name === 'NotAllowedError' || name === 'SecurityError') return '摄像头权限被拒绝，请在浏览器设置中允许使用摄像头后重试';
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') return '未检测到可用的摄像头';
+    if (name === 'NotReadableError') return '摄像头被其他应用占用，请关闭占用后重试，或改用「拍照 / 上传图片」/ 手动粘贴文本';
+    if (name === 'AbortError') return '摄像头画面被浏览器中断，请重试；仍失败可改用「拍照 / 上传图片」/ 手动粘贴文本';
+    return (e && e.message) ? e.message : String(e);
+  }
+
+  async function startScan(videoEl, hintEl, cancelBtn, onText, onClosed) {
+    // 顶掉上一次尚未结束的扫码（包括还在等权限弹窗 / 正在 play() 的）
+    if (activeScan) activeScan.stop();
 
     let stopped = false;
+    let stream = null;
+    const box = (videoEl.parentElement && videoEl.parentElement.classList.contains('video-box'))
+      ? videoEl.parentElement
+      : null;
+
     const stop = () => {
       if (stopped) return;
       stopped = true;
-      stream.getTracks().forEach(t => t.stop());
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      try { videoEl.pause(); } catch (e) {}
       videoEl.srcObject = null;
       videoEl.classList.add('hidden');
+      if (box) box.classList.add('hidden');
       hintEl.classList.add('hidden');
       cancelBtn.classList.add('hidden');
+      cancelBtn.onclick = null;
       if (activeScan && activeScan.stop === stop) activeScan = null;
+      // 扫码结束（识别成功 / 取消 / 失败）统一通知调用方，用于恢复发送端预览
+      if (onClosed) { const cb = onClosed; onClosed = null; try { cb(); } catch (e) {} }
     };
+
+    // 关键：在 await 之前就登记，等待权限 / 开流期间也能被「取消扫描」或新的扫码干净地中止
     activeScan = { stop };
     cancelBtn.onclick = stop;
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+    } catch (e) {
+      if (stopped) return;
+      stop();
+      throw e;
+    }
+    if (stopped) { stream.getTracks().forEach(t => t.stop()); return; }
+
+    if (box) box.classList.remove('hidden');
+    videoEl.classList.remove('hidden');
+    hintEl.classList.remove('hidden');
+    cancelBtn.classList.remove('hidden');
+    videoEl.srcObject = stream;
+
+    try {
+      await videoEl.play();
+    } catch (e) {
+      if (stopped) return;
+      if (e && e.name === 'AbortError') {
+        // 个别手机浏览器会无故打断首播：重设一次源再试
+        await new Promise((r) => setTimeout(r, 120));
+        if (stopped) return;
+        try {
+          videoEl.srcObject = stream;
+          await videoEl.play();
+        } catch (e2) {
+          if (stopped) return;
+          stop();
+          throw e2;
+        }
+      } else {
+        stop();
+        throw e;
+      }
+    }
+    if (stopped) return;
 
     const loop = async () => {
       if (stopped) return;
       if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
-        try {
-          const text = await decodeSource(videoEl, videoEl.videoWidth, videoEl.videoHeight);
-          if (text) { stop(); onText(text); return; }
-        } catch (e) { /* ignore */ }
+        let text = null;
+        try { text = await decodeSource(videoEl, videoEl.videoWidth, videoEl.videoHeight); } catch (e) { /* ignore */ }
+        if (stopped) return;   // 解码期间可能已被取消，不能再回调
+        if (text) {
+          stop();
+          try { await onText(text); } catch (e) { console.error('扫码回调异常:', e); }
+          return;
+        }
       }
       setTimeout(loop, 150);
     };
@@ -762,7 +821,11 @@
     pc: null,
     stream: null,
     preparing: false,
-    stopFps: null
+    stopFps: null,
+    videoSender: null,        // 视频 RTCRtpSender（扫码期间临时 replaceTrack(null) 停发）
+    videoConstraints: null,   // 生成 Offer 时的视频约束，扫码结束后按它重开摄像头
+    previewSuspended: false,  // 发送端预览/摄像头是否因扫码被临时关闭
+    scanning: false           // 是否正在扫码（防止连点重复开摄像头）
   };
 
   function initSenderView() {
@@ -845,6 +908,8 @@
       const pc = new RTCPeerConnection({ iceServers: [] });
       S.pc = pc;
       const sender = pc.addTrack(track, stream);
+      S.videoSender = sender;
+      S.videoConstraints = videoConstraints;
 
       // 1000 Mbps 码率上限，优先保证帧率
       await setMaxVideoBitrate(sender, 1000 * 1024 * 1024);
@@ -892,6 +957,7 @@
       await S.pc.setRemoteDescription({ type: 'answer', sdp: buildAnswerSdp(p) });
       setStatus(st, '已应用 Answer，正在建立连接…');
 
+      $('#answerVideoBox').classList.add('hidden');
       $('#btnScanAnswer').classList.add('hidden');
       $('#btnUploadAnswer').classList.add('hidden');
       $('#localPreview').classList.remove('hidden');
@@ -901,16 +967,74 @@
     }
   }
 
+  // 扫码期间临时关掉发送端的本地预览并释放摄像头（避免同一台手机同时开两路摄像头）
+  async function suspendSenderPreview() {
+    if (!S.pc || !S.stream || S.previewSuspended) return;
+    S.previewSuspended = true;
+
+    if (S.stopFps) { S.stopFps(); S.stopFps = null; }
+    // 先让 RTCRtpSender 停止发送视频（保留 transceiver，之后可无缝恢复，无需重新协商）
+    if (S.videoSender) {
+      try { await S.videoSender.replaceTrack(null); } catch (e) { console.warn('暂停发送视频轨失败:', e); }
+    }
+    // 再停掉摄像头轨，把硬件释放给扫码用
+    S.stream.getVideoTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
+
+    const preview = $('#localPreview');
+    try { preview.pause(); } catch (e) {}
+    preview.srcObject = null;
+    $('#localVideoBox').classList.add('hidden');
+    $('#sStatRow').classList.add('hidden');
+  }
+
+  // 扫码结束（成功 / 取消 / 失败）后恢复发送端摄像头与预览
+  async function resumeSenderPreview() {
+    if (!S.previewSuspended) return;
+    S.previewSuspended = false;
+    if (!S.pc || !S.stream) return;   // 期间已被重置/重新生成 Offer，不再恢复
+
+    try {
+      await new Promise((r) => setTimeout(r, 250));   // 等扫码那一路摄像头彻底释放
+      if (!S.pc || !S.stream) return;
+      const stream = await navigator.mediaDevices.getUserMedia({ video: S.videoConstraints, audio: false });
+      if (!S.pc || !S.stream) { stream.getTracks().forEach((t) => t.stop()); return; }
+
+      const track = stream.getVideoTracks()[0];
+      // 用新视频轨替换 S.stream 里已结束的旧视频轨
+      S.stream.getVideoTracks().forEach((t) => { try { S.stream.removeTrack(t); } catch (e) {} });
+      S.stream.addTrack(track);
+      if (S.videoSender) await S.videoSender.replaceTrack(track);
+
+      const preview = $('#localPreview');
+      preview.srcObject = S.stream;
+      preview.play().catch(() => {});
+      $('#localVideoBox').classList.remove('hidden');
+      $('#sStatRow').classList.remove('hidden');
+      if (S.stopFps) S.stopFps();
+      S.stopFps = startFpsCounter(preview, $('#sFps'), $('#sRes'));
+      if (S.pc && S.pc.connectionState === 'connected') setStatus($('#sStatus'), '✅ 已连接，视频正在传输', 'ok');
+    } catch (e) {
+      setStatus($('#sStatus'), '摄像头恢复失败：' + camErrorText(e) + '，请重新点「生成二维码」', 'err');
+    }
+  }
+
   async function scanAnswer() {
+    if (S.scanning) return;          // 防止连点重复开摄像头
+    S.scanning = true;
     const st = $('#sStatus');
-    $('#answerVideoBox').classList.remove('hidden');
+    await suspendSenderPreview();    // 扫码期间关掉本地预览这一路画面，释放摄像头
     try {
       await startScan($('#answerVideo'), $('#answerScanHint'), $('#btnCancelAnswer'), async (text) => {
         setStatus(st, '识别成功，正在应用…');
         await applyAnswerText(text);
+      }, () => {                     // 扫码结束（成功 / 取消 / 失败）都会回调
+        S.scanning = false;
+        resumeSenderPreview();
       });
     } catch (e) {
-      setStatus(st, '无法打开摄像头：' + e.message, 'err');
+      if (S.scanning) { S.scanning = false; resumeSenderPreview(); }
+      $('#answerVideoBox').classList.add('hidden');
+      setStatus(st, '无法打开摄像头：' + camErrorText(e), 'err');
     }
   }
 
@@ -934,6 +1058,10 @@
     if (S.stopFps) { S.stopFps(); S.stopFps = null; }
     if (S.pc) { try { S.pc.close(); } catch (e) {} S.pc = null; }
     if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; }
+    S.videoSender = null;
+    S.videoConstraints = null;
+    S.previewSuspended = false;
+    S.scanning = false;
 
     const preview = $('#localPreview');
     preview.srcObject = null;
@@ -942,6 +1070,7 @@
     $('#btnUploadAnswer').classList.remove('hidden');
 
     $('#localVideoBox').classList.add('hidden');
+    $('#answerVideoBox').classList.add('hidden');
     $('#sStatRow').classList.add('hidden');
     $('#sFps').textContent = '0';
     $('#sRes').textContent = '-';
@@ -970,6 +1099,10 @@
 
       const pc = new RTCPeerConnection({ iceServers: [] });
       R.pc = pc;
+
+      // 无论通过扫码 / 上传图片 / 手动粘贴进入，都要显示视频窗口
+      $('#offerVideoBox').classList.add('hidden');
+      $('#remoteVideoBox').classList.remove('hidden');
 
       pc.ontrack = (e) => {
         const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
@@ -1030,12 +1163,9 @@
       await startScan($('#offerVideo'), $('#offerScanHint'), $('#btnCancelOffer'), async (text) => {
         setStatus(st, '识别成功，正在处理…');
         await applyOfferText(text);
-
-        $('#remoteVideoBox').classList.remove('hidden');
-
       });
     } catch (e) {
-      setStatus(st, '无法打开摄像头：' + e.message, 'err');
+      setStatus(st, '无法打开摄像头：' + camErrorText(e), 'err');
     } finally {
       R.generating = false;
     }
